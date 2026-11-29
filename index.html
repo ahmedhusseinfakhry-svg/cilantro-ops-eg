@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cilantro Ops</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--brand-base:#2f7d4a;--brand:var(--brand-base);--brand-ink:#fff;--bg:#f7f3ec;--card:#fffdf9;--ink:#2a2118;--muted:#7a6e62;--line:#eae3d8;--coffee:#7a4e2d;--warn:#a5670f;--warn-bg:#fcf1dc;--bad:#b93a2c;--bad-bg:#fbe9e6;--good:#2f7d4a;--good-bg:#e6f1e8;--side:color-mix(in srgb,var(--brand-base) 88%,#0b0f0b)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--brand:color-mix(in srgb,var(--brand-base) 65%,#fff);--brand-ink:#0e1510;--bg:#141210;--card:#1d1a17;--ink:#efe8de;--muted:#a59a8d;--line:#322c26;--coffee:#d1a37c;--warn:#e6ad4f;--warn-bg:#3a2d15;--bad:#f07c6f;--bad-bg:#3c1f1b;--good:#6cc489;--good-bg:#1c3022;--side:color-mix(in srgb,var(--brand-base) 45%,#0b0d0b)}}
+:root{--brand-2:color-mix(in srgb,var(--brand) 14%,var(--card))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Cairo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--brand)}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+aside{background:var(--side);color:#fff;padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{display:flex;align-items:center;gap:10px;padding:0 8px 22px;font-weight:800;font-size:19px}
+.logo img{width:38px;height:38px;object-fit:contain;border-radius:8px;background:#fff}
+.logo svg{width:38px;height:38px;flex:0 0 auto}
+.logo small{display:block;font-weight:600;font-size:11px;opacity:.7;letter-spacing:.08em;text-transform:uppercase;line-height:1.2}
+nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:rgba(255,255,255,.82);text-decoration:none;margin-bottom:2px}
+nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+nav a.on{background:rgba(255,255,255,.16);color:#fff;font-weight:700}
+nav .ic{width:20px;text-align:center}
+nav .badge{margin-inline-start:auto;background:rgba(255,255,255,.2)!important;color:#fff!important}
+nav .badge.alert{background:#e5533f!important}
+main{padding:22px 28px 60px;max-width:1260px;width:100%;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{margin:0;font-size:24px;font-weight:800}
+.who{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;max-width:100%}
+input[type=color]{padding:2px;width:46px;height:34px}
+textarea{width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(60,40,20,.04);min-width:0}
+.card h2{margin:0 0 12px;font-size:16px;font-weight:700}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-top:3px solid var(--brand)}
+.kpi.alert{border-top-color:var(--bad)}
+.kpi .v{font-size:28px;font-weight:800;line-height:1.3}
+.kpi .l{color:var(--muted);font-size:12px}
+.two{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:700}
+.tbl{overflow-x:auto}
+.scroll{max-height:560px;overflow:auto}
+.scroll th{position:sticky;top:0;background:var(--card);z-index:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:9px;cursor:pointer;font:inherit;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--brand)}
+.btn.p{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:700}
+.btn.sm{padding:3px 10px;font-size:12px}
+.btn.danger{color:var(--bad)}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--bg);color:var(--muted);white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.tag{display:inline-block;font-size:10px;font-weight:800;padding:0 6px;border-radius:5px;vertical-align:1px;letter-spacing:.03em}
+.tag.ccp{background:var(--bad);color:#fff}
+.tag.ph{background:var(--warn-bg);color:var(--coffee)}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.list>div{padding:10px 0;border-bottom:1px solid var(--line)}
+.list>div:last-child{border-bottom:0}
+.sec{margin:18px 0 4px;padding:6px 10px;border-radius:8px;background:var(--brand-2);color:var(--brand);font-weight:700}
+.item{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.item .hint{font-size:12px;color:var(--muted)}
+.item .num{display:inline-block;min-width:22px;color:var(--muted);font-weight:700}
+.item.fail{background:var(--bad-bg);margin:0 -18px;padding:11px 18px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.seg{display:flex;gap:4px}
+.seg label,.chk,.cam{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.yn input{position:absolute;opacity:0;pointer-events:none}
+.yn label{min-width:46px;justify-content:center;font-weight:700;color:var(--muted)}
+.yn label.y:has(input:checked){background:var(--good-bg);border-color:var(--good);color:var(--good)}
+.yn label.n:has(input:checked){background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.yn label.na:has(input:checked){background:var(--bg);border-color:var(--muted);color:var(--ink)}
+.rd{width:170px}
+.cam{font-size:12px;color:var(--muted)}
+.cam.req{border-color:var(--coffee);color:var(--coffee);font-weight:700}
+.ph{display:flex;gap:6px;align-items:center}
+.thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.photos{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.form label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.form .full{grid-column:1/-1}
+.meta{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:13px;margin:6px 0 4px}
+.meta b{color:var(--muted);font-weight:600}
+.notice{border-inline-start:3px solid var(--coffee);background:var(--warn-bg);padding:8px 12px;border-radius:6px;font-size:13px;margin:8px 0}
+.notice.bad{border-color:var(--bad);background:var(--bad-bg)}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px}
+.box.bad{border-color:var(--bad)}
+.hm td{padding:3px 2px;border:0}
+.hm .c{display:block;width:100%;min-width:14px;height:18px;border-radius:3px}
+.hm th{font-weight:600;font-size:10px;text-align:center}
+.task{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.task:last-child{border-bottom:0}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs .btn.on{background:var(--brand-2);border-color:var(--brand);color:var(--brand)}
+.q{padding:10px 0;border-bottom:1px solid var(--line)}
+.q label{display:block;padding:3px 0;cursor:pointer}
+.why{font-size:12px;color:var(--muted);margin-top:4px}
+.brow{display:grid;grid-template-columns:110px 2fr 2fr 1.4fr 110px 56px auto auto auto auto;gap:6px;margin-bottom:6px;align-items:center}
+.brow .pc{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted);white-space:nowrap}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.show{opacity:1}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:10;cursor:zoom-out;padding:16px}
+.lb img{max-width:100%;max-height:100%;border-radius:10px}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--muted);flex-wrap:wrap;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-inline-end:4px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+@media (max-width:820px){
+ .app{grid-template-columns:1fr}
+ aside{position:static;height:auto;padding:10px 16px}
+ .logo{padding:0 0 8px}
+ nav{display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}
+ nav a{flex:0 0 auto}
+ nav .badge{margin-inline-start:4px}
+ main{padding:16px}
+ .two{grid-template-columns:1fr}
+ .item{flex-direction:column;align-items:stretch}
+ .ctl{justify-content:flex-start}
+ .brow{grid-template-columns:1fr 1fr}
+ .brow [data-k=q],.brow [data-k=qa]{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside><div class="logo" id="logo"></div><nav id="nav"></nav></aside>
+ <main>
+  <div class="top"><h1 id="title"></h1><div class="who"><button class="btn sm" style="font-weight:700" data-act="lang" id="langBtn"></button><span id="signedAs"></span><select id="userSel" data-change="user"></select></div></div>
+  <div id="view"></div>
+ </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* =====================================================================
+   SOURCE DATA
+   Stores: Cilantro_Store_List.xlsx (62 stores, ordered by avg daily transactions)
+   Forms:  Leader Standard Work / 06 Checklists & Audits (the Wooqer forms, Sept versions)
+   Quizzes: 04 Training / Module 1 & 2 assessments + answer keys
+   ===================================================================== */
+const STORES=[["Mohandseen","has"],["Alex Library","has"],["Downtown Mall","has"],["Abas El Akkad","has"],["Degla Maadi","has"],["Merghany","has"],["Terrace Mall Shorouk","has"],["City Light","has"],["Tayaran Street","has"],["Zahraa Maadi","has"],["Rofayda Hospital","has"],["CFC","proposed"],["Kolya harbia","none"],["El Nasr St. (New)","none"],["October Plaza","has"],["Mosaddak (New)","has"],["El Mesaha","proposed"],["Total 90","has"],["Family Mall","has"],["Hadayek El Ahram","has"],["Maadi 9 St.","none"],["El Korba","proposed"],["The Yard Mall - Rehab","proposed"],["Gleem","proposed"],["Dar Al Fouad Clinics","none"],["Zahran Smouha","proposed"],["Delta Total 90","has"],["Sheraton","proposed"],["Hyper One","proposed"],["TAQA New Giza","has"],["El Shams","proposed"],["New Sheraton","proposed"],["City Stars","none"],["HCC Hospital","none"],["Vogue","has"],["Delta Mokattam","none"],["The Strip Madinaty","none"],["Tahrir","has"],["Delta Tahrir","none"],["COOP Roushdy","none"],["Mokattam","none"],["El Haram","none"],["COOP Salah Salem","none"],["TAQA West Somid","none"],["Smart Village","has"],["Delta Smart Village","none"],["Ain Shams Medicine Uni","none"],["Mobil Gesr Suez","none"],["ADNOC","has"],["Watany Eyes Hospital","none"],["Delta East Hill","has"],["MUST University","none"],["Nile Tower","none"],["Dar El Fouad Hospital","none"],["Delta Plus Mall","none"],["Open Air Mall","has"],["Nile City Towers 1","none"],["Ain-Shams EMP","none"],["Delta Rehab East Court","none"],["Madinaty Truck","none"],["Ain Shams Dentistry","none"],["SODIC","none"]];
+/* Pilot stores, live on the system first (Total 90 and Delta Total 90 are two store records). Areas: Cilantro_Ops_OC_Nov2026.xlsx. */
+const PILOT=['s10','s19','s18','s27','s7','s6','s1','s2','s4'];
+const AREAS=(()=>{const a={},m={"October Area":"s29 s19 s15 s44 s45 s46 s30 s20 s11 s25 s54 s52","Maadi & Al Nasr Area":"s4 s8 s33 s9 s14 s21 s5 s10 s6 s22 s13 s43","New Cairo Area 1":"s12 s3 s18 s27 s34 s49 s55 s35 s41 s36","Downtown Area":"s1 s17 s16 s42 s38 s39 s57 s53 s28 s32 s31 s50 s48 s47 s58 s61","Alex Area":"s2 s24 s26 s40","New Cairo Area 2":"s51 s23 s59 s37 s7 s56"};for(const k in m)m[k].split(' ').forEach(id=>a[id]=k);return a})();
+
+/* =====================================================================
+   SUPABASE CONNECTION — paste your project URL and anon (public) key here
+   (Supabase → Project Settings → API). Leave empty to run on demo data.
+   ===================================================================== */
+const SUPABASE_URL='https://aubfloykryndqsdbtseh.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF1YmZsb3lrcnluZHFzZGJ0c2VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NTUyMjQsImV4cCI6MjExMTUzMTIyNH0.dEPnSG_NMQxZrg4wnilvQEra6x8f4TRW-8ZOPxjFMIE';
+
+/* item: [section, question EN, question AR, standard EN, standard AR, flags (P photo · C CCP · O speed-oven stores only · I inverted: "No" passes · N often N/A), reading to record, points] */
+const FORMS_RAW=[
+{id:"f1",code:"01",kind:"checklist",who:"store",freq:"daily",name:"Opening Checklist",nameAr:"شيك ليست الفتح",
+ owner:"Opening Shift Leader",ownerAr:"قائد شيفت الفتح",win:"Arrival ~6:15 → doors open 7:00 → shot log by 7:30",winAr:"الوصول ~6:15 ← الفتح 7:00 ← الشوت لوج قبل 7:30",often:"Every opening",oftenAr:"كل فتح",
+ ver:"Store Manager reviews daily and physically re-measures two recorded values each week",verAr:"مدير الفرع بيراجع يومياً وبيعيد قياس قيمتين مسجّلتين كل أسبوع",
+ att:"By submitting this checklist I confirm that every item has been physically verified — not estimated or assumed.",attAr:"بإرسال الشيك ليست دي أنا بأكد إن كل بند اتشاف فعلياً — مش تقدير ولا افتراض.",
+ secs:[["Arrive — security","الوصول — الأمان"],["Power up","تشغيل المعدات"],["The store walk","لفة الفرع"],["Stock & food safety","المخزون وسلامة الغذاء"],["Update systems","تحديث الأنظمة"],["Secure cash","تأمين النقدية"],["The brief","البريف"],["Shot log — after opening","الشوت لوج — بعد الفتح"]],
+ items:[
+ [0,"Were the doors, locks and shutters found secure and operational on arrival?","الأبواب والأقفال والشتر كانت سليمة وشغالة عند الوصول؟","Locked on arrival, alarm normal, full travel","مقفولة عند الوصول، الإنذار طبيعي، حركة كاملة","",""],
+ [0,"Are fire alarms and extinguishers in place, operational and accessible?","أجهزة إنذار الحريق والطفايات في مكانها وشغالة ويسهل الوصول ليها؟","In place · gauge in green · service tag in date","في مكانها · المؤشر في الأخضر · تاريخ الصيانة سارٍ","C",""],
+ [0,"Are lighting, CCTV and security systems active and operational?","الإضاءة والكاميرات وأنظمة الأمان شغالة؟","All live","كلها شغالة","",""],
+ [1,"Has all equipment been powered up and started according to standard?","كل المعدات اتشغّلت حسب الـ Standard؟","Coffee machine, grinders, POS, fridges, freezers, oven","ماكينة القهوة، الجرايندرز، الكاشير، التلاجات، الفريزرات، الفرن","",""],
+ [1,"Is all equipment running with no faults?","كل المعدات شغالة من غير أعطال؟","Any fault ticketed immediately, not at end of shift","أي عطل يتفتحله تذكرة فوراً، مش آخر الشيفت","",""],
+ [2,"Is the store front and outdoor area clean and ready for customers?","واجهة الفرع والمنطقة الخارجية نضيفة وجاهزة للعملاء؟","Ready to receive customers","جاهزة لاستقبال العملاء","P",""],
+ [2,"Is the indoor seating area clean and ready for customers?","منطقة الجلوس الداخلية نضيفة وجاهزة للعملاء؟","Ready to receive customers","جاهزة لاستقبال العملاء","P",""],
+ [2,"Is the Hot station set up to 5S standard?","محطة الهوت متجهّزة حسب الـ 5S؟","Crew set up their own station — you validate","الكرو بيجهّزوا محطتهم — وانت بتتأكد","P",""],
+ [2,"Is the Cold station set up to 5S standard?","محطة الكولد متجهّزة حسب الـ 5S؟","Crew set up their own station — you validate","الكرو بيجهّزوا محطتهم — وانت بتتأكد","P",""],
+ [2,"Is the Food station set up to 5S standard?","محطة الفود متجهّزة حسب الـ 5S؟","Crew set up their own station — you validate","الكرو بيجهّزوا محطتهم — وانت بتتأكد","P",""],
+ [2,"Is the Dispatching station set up to 5S standard?","محطة الديسباتش متجهّزة حسب الـ 5S؟","Crew set up their own station — you validate","الكرو بيجهّزوا محطتهم — وانت بتتأكد","P",""],
+ [2,"Is the hand wash sink clean, accessible and stocked with soap and tissue?","حوض غسيل الأيدي نضيف ويسهل الوصول له وفيه صابون ومناديل؟","Clean · accessible · soap · tissue · hot water 38°C","نضيف · متاح · صابون · مناديل · مياه سخنة 38°C","PC",""],
+ [2,"Is hot water at 49°C at the utensils washing sink?","المياه السخنة عند حوض غسيل الأدوات على 49°C؟","49°C","49°C","",""],
+ [2,"Is the bathroom clean, stocked and free from bad smell?","الحمام نضيف ومتجهّز ومفيهوش ريحة وحشة؟","Clean · tissue · soap · no smell","نضيف · مناديل · صابون · مفيش ريحة","P",""],
+ [2,"Is the ice maker clean with the scoop stored correctly and the bin in clean condition?","ماكينة التلج نضيفة والسكوب متخزّن صح وحاوية التلج نضيفة؟","No build-up · scoop in external holder · bin clean","مفيش ترسّب · السكوب في حامله الخارجي · الحاوية نضيفة","",""],
+ [3,"Are all items in stock and sufficient for today's operations?","كل الأصناف متوفرة وكفاية لتشغيل النهاردة؟","Sufficient for the full day","كفاية لليوم كله","",""],
+ [3,"Are all stations and side stations properly stocked for the shift?","كل المحطات والمحطات الجانبية متجهّزة كويس للشيفت؟","Stocked to par","متجهّزة للحد المطلوب","",""],
+ [3,"Is prep enough to get through peak without refilling?","التحضير كفاية تعدّي الذروة من غير إعادة تعبئة؟","No refilling during peak","مفيش إعادة تعبئة في الذروة","",""],
+ [3,"Is the store free from expired items, with MRD updated across all items?","الفرع خالي من الأصناف المنتهية والـ MRD متحدّث على كل الأصناف؟","Nothing past MRD","مفيش حاجة عدّت الـ MRD","C",""],
+ [3,"Are labels correct and is FIFO / FEFO being followed across all prepared items?","اللابلز صح والـ FIFO / FEFO متطبّق على كل الأصناف المحضّرة؟","Correct labels · oldest first","لابلز صح · الأقدم الأول","C",""],
+ [3,"Are all tools segregated for dairy vs non-dairy, with the 3 steam wand towels stored separately?","كل الأدوات مفصولة بين الألبان وغير الألبان، والتلات فوط بتاعة البخار متخزّنة منفصلة؟","Dairy · non-dairy · hot chocolate","ألبان · غير ألبان · هوت شوكليت","C",""],
+ [3,"Are all chemicals stored away from food and contact materials?","كل الكيماويات متخزّنة بعيد عن الأكل والمواد اللي بتلمسه؟","Separate storage","تخزين منفصل","C",""],
+ [3,"Are all fridges showing temperature at 1–5°C?","كل التلاجات بتقرا من 1 لـ 5°C؟","1–5°C · 5 fridges · N/A if not present","1–5°C · 5 تلاجات · N/A لو مش موجودة","PC","F1 / F2 / F3 / F4 / F5 °C"],
+ [3,"Random check — are the salad, sandwich and dessert items each at 5°C or below?","فحص عشوائي — السلطة والساندوتش والحلو كلهم على 5°C أو أقل؟","≤ 5°C, probe in the product not the air","≤ 5°C، البروب في المنتج مش في الهوا","PC","Salad / Sandwich / Dessert °C"],
+ [4,"Are all systems working — POS, printers, internet, Talabat, App, music, AC?","كل الأنظمة شغالة — الكاشير والطابعات والإنترنت وطلبات والأبليكيشن والموسيقى والتكييف؟","All live","كلها شغالة","",""],
+ [4,"Have Talabat and the App been updated based on what you can actually make?","طلبات والأبليكيشن اتحدّثوا حسب اللي تقدر تعمله فعلاً؟","After the stock check, never before — out-of-stock marked","بعد فحص المخزون مش قبله — الناقص متعلّم عليه","",""],
+ [5,"Is the opening spot check done and do safe contents match the closing record?","فحص الفتح اتعمل ومحتويات الخزنة مطابقة لسجل القفل؟","Counted with a witness · safe key with SL or SM only","العد بشاهد · مفتاح الخزنة مع قائد الشيفت أو مدير الفرع بس","",""],
+ [5,"Is the previous day's deposit uploaded and communicated to Finance?","إيداع اليوم اللي فات اترفع واتبلّغ للمالية؟","Uploaded and communicated","اترفع واتبلّغ","",""],
+ [6,"Has the brief been run and every crew member assigned a station, cover and a break slot?","البريف اتعمل وكل فرد اتحدّدله محطة وتغطية ووقت بريك؟","15 minutes · two priorities · Go or No-Go","15 دقيقة · أولويتين · Go أو No-Go","",""],
+ [6,"Is the team in full uniform and proper appearance?","الفريق كامل باليونيفورم والمظهر المطلوب؟","Full clean uniform · badge · closed shoes · hair tied","يونيفورم كامل نضيف · بادج · جزمة مقفولة · شعر مربوط","",""],
+ [7,"Is the machine temperature between 85–92°C and the pressure between 8–10 bar?","حرارة الماكينة بين 85–92°C والضغط بين 8–10 bar؟","15–30 min after opening — the machine must be fully heated","بعد الفتح بـ 15–30 دقيقة — الماكينة لازم تكون سخنت بالكامل","C","Temp °C / Pressure bar"],
+ [7,"Is the steam wand clean with no milk build-up?","ذراع البخار نضيف ومفيهوش ترسّب لبن؟","No build-up","مفيش ترسّب","",""],
+ [7,"Signature — is the double shot within standard?","سيجنتشر — الدوبل شوت ضمن الـ Standard؟","15g ± 0.5g → 50–60ml in 25–30s","15g ± 0.5g → 50–60ml في 25–30 ث","P","Dose g / Yield ml / Time s"],
+ [7,"Signature — is the triple shot dose calibrated correctly?","سيجنتشر — جرعة التربل شوت معايرة صح؟","22.5g ± 0.5g","22.5g ± 0.5g","P","Dose g"],
+ [7,"Platinum — is the double shot within standard?","بلاتينيوم — الدوبل شوت ضمن الـ Standard؟","15g ± 0.5g → 50–60ml in 25–30s","15g ± 0.5g → 50–60ml في 25–30 ث","P","Dose g / Yield ml / Time s"],
+ [7,"Platinum — is the triple shot dose calibrated correctly?","بلاتينيوم — جرعة التربل شوت معايرة صح؟","22.5g ± 0.5g","22.5g ± 0.5g","P","Dose g"],
+ [7,"Has espresso taste been validated and confirmed within standard?","طعم الإسبريسو اتذوّق واتأكد إنه ضمن الـ Standard؟","Tasted, not assumed","اتذاق فعلاً، مش افتراض","",""]]},
+{id:"f2",code:"02",kind:"checklist",who:"store",freq:"daily",name:"Shift Handover Checklist",nameAr:"شيك ليست تسليم الشيفت",
+ owner:"Incoming Shift Leader",ownerAr:"قائد الشيفت الداخل",win:"At shift change · 20 minutes · walk it before you sign",winAr:"عند تغيير الشيفت · 20 دقيقة · لُف عليها قبل ما توقّع",often:"Every shift change",oftenAr:"كل تغيير شيفت",
+ ver:"Store Manager reviews. Area Manager samples on the store visit.",verAr:"مدير الفرع بيراجع. مدير المنطقة بياخد عينة في زيارة الفرع.",
+ note:"The outgoing SL prepares — the incoming SL verifies and owns.",noteAr:"القائد الخارج بيجهّز — والقائد الداخل بيتأكد ويتحمّل.",
+ att:"By signing I confirm that I have physically verified the above, received the handover summary, and accept full responsibility for this shift.",attAr:"بتوقيعي أنا بأكد إني شفت اللي فوق فعلياً، واستلمت ملخص التسليم، وبتحمّل مسؤولية الشيفت ده بالكامل.",
+ secs:[["Store still holding?","الفرع لسه ماسك؟"],["Stations","المحطات"],["Equipment & systems","المعدات والأنظمة"],["Hygiene & storage","النظافة والتخزين"],["Shot log revalidation","إعادة التحقق من الشوت لوج"],["Financial & risk handover","المالية وتسليم المخاطر"]],
+ items:[
+ [0,"Is the store still guest ready, with no cleanliness drift since opening?","الفرع لسه جاهز للعملاء ومفيش تراجع في النضافة من الفتح؟","No drift since opening","مفيش تراجع من الفتح","P",""],
+ [0,"Is the customer seating area still clean and presentable?","منطقة جلوس العملاء لسه نضيفة ومرتبة؟","Guest ready","جاهزة للعملاء","",""],
+ [1,"Is the Hot station still organised, stocked and reset to standard?","محطة الهوت لسه مرتبة ومتجهّزة وراجعة للـ Standard؟","Organised · stocked · reset","مرتبة · متجهّزة · اترجعت","P",""],
+ [1,"Is the Cold station still organised, stocked and reset to standard?","محطة الكولد لسه مرتبة ومتجهّزة وراجعة للـ Standard؟","Organised · stocked · reset","مرتبة · متجهّزة · اترجعت","P",""],
+ [1,"Is the Food station still organised, stocked and reset to standard?","محطة الفود لسه مرتبة ومتجهّزة وراجعة للـ Standard؟","Organised · stocked · reset","مرتبة · متجهّزة · اترجعت","P",""],
+ [1,"Is the Dispatching station still organised, stocked and reset to standard?","محطة الديسباتش لسه مرتبة ومتجهّزة وراجعة للـ Standard؟","Organised · stocked · reset","مرتبة · متجهّزة · اترجعت","P",""],
+ [2,"Is all equipment operating normally with no abnormal behaviour?","كل المعدات شغالة عادي ومفيش سلوك غير طبيعي؟","No abnormal behaviour","مفيش سلوك غير طبيعي","",""],
+ [2,"Have all maintenance issues from this shift been logged and communicated?","كل مشاكل الصيانة في الشيفت ده اتسجّلت واتبلّغت؟","Ticket number, not just a note","رقم تذكرة، مش مجرد ملاحظة","",""],
+ [2,"Are all systems still working — POS, printers, internet, Talabat, App, music, AC?","كل الأنظمة لسه شغالة — الكاشير والطابعات والإنترنت وطلبات والأبليكيشن والموسيقى والتكييف؟","All live","كلها شغالة","",""],
+ [2,"Are all fridges and freezers still maintaining correct temperatures?","كل التلاجات والفريزرات لسه ماسكة الحرارة الصح؟","Fridges 1–5°C · freezer −18 to −12°C","التلاجات 1–5°C · الفريزر −18 لـ −12°C","PC","F1 / F2 / F3 / F4 / F5 °C"],
+ [3,"Is the hand wash sink still clean, accessible and stocked with soap and tissue?","حوض غسيل الأيدي لسه نضيف ومتاح وفيه صابون ومناديل؟","Clean · accessible · stocked","نضيف · متاح · متجهّز","C",""],
+ [3,"Is the bathroom still clean, stocked and free from bad smell?","الحمام لسه نضيف ومتجهّز ومفيهوش ريحة وحشة؟","Clean · stocked · no smell","نضيف · متجهّز · مفيش ريحة","P",""],
+ [3,"Is the store still free from expired items, with MRD still updated?","الفرع لسه خالي من الأصناف المنتهية والـ MRD لسه متحدّث؟","Nothing past MRD","مفيش حاجة عدّت الـ MRD","C",""],
+ [3,"Are labels still correct and is FIFO / FEFO still being followed?","اللابلز لسه صح والـ FIFO / FEFO لسه متطبّق؟","Correct labels · oldest first","لابلز صح · الأقدم الأول","C",""],
+ [3,"Are milk and all chilled products still stored correctly?","اللبن وكل المنتجات المبرّدة لسه متخزّنة صح؟","Correct storage","تخزين صح","C",""],
+ [3,"Are tools still segregated for dairy vs non-dairy, with the 3 steam wand towels separate?","الأدوات لسه مفصولة بين الألبان وغير الألبان والتلات فوط منفصلة؟","Dairy · non-dairy · hot chocolate","ألبان · غير ألبان · هوت شوكليت","C",""],
+ [3,"Are chemicals still stored away from food, and is the storage area still organised?","الكيماويات لسه بعيدة عن الأكل والمخزن لسه مرتب؟","Separate · organised","منفصلة · مرتبة","C",""],
+ [3,"Is the ice maker still clean, with the scoop stored correctly and the bin in clean condition?","ماكينة التلج لسه نضيفة والسكوب متخزّن صح والحاوية نضيفة؟","No build-up · scoop in holder","مفيش ترسّب · السكوب في حامله","",""],
+ [4,"Is the machine temperature still between 85–92°C and the pressure still between 8–10 bar?","حرارة الماكينة لسه بين 85–92°C والضغط لسه بين 8–10 bar؟","85–92°C · 8–10 bar","85–92°C · 8–10 bar","C","Temp °C / Pressure bar"],
+ [4,"Is the steam wand still clean with no milk build-up?","ذراع البخار لسه نضيف ومفيهوش ترسّب لبن؟","No build-up","مفيش ترسّب","",""],
+ [4,"Signature — is the double shot still within standard?","سيجنتشر — الدوبل شوت لسه ضمن الـ Standard؟","15g ± 0.5g → 50–60ml in 25–30s","15g ± 0.5g → 50–60ml في 25–30 ث","P","Dose g / Yield ml / Time s"],
+ [4,"Signature — is the triple shot dose still calibrated correctly?","سيجنتشر — جرعة التربل شوت لسه معايرة صح؟","22.5g ± 0.5g","22.5g ± 0.5g","P","Dose g"],
+ [4,"Platinum — is the double shot still within standard?","بلاتينيوم — الدوبل شوت لسه ضمن الـ Standard؟","15g ± 0.5g → 50–60ml in 25–30s","15g ± 0.5g → 50–60ml في 25–30 ث","P","Dose g / Yield ml / Time s"],
+ [4,"Platinum — is the triple shot dose still calibrated correctly?","بلاتينيوم — جرعة التربل شوت لسه معايرة صح؟","22.5g ± 0.5g","22.5g ± 0.5g","P","Dose g"],
+ [4,"Has espresso taste been validated and confirmed within standard?","طعم الإسبريسو اتذوّق واتأكد إنه ضمن الـ Standard؟","Tasted, not assumed","اتذاق فعلاً مش افتراض","",""],
+ [5,"Does cash match the POS spot check?","النقدية مطابقة لفحص الكاشير؟","Counted with a witness · witness required","العد بشاهد · بشاهد","C",""],
+ [5,"Has the morning shift's cash deposit been completed?","إيداع نقدية شيفت الصبح اتعمل؟","Completed","اتعمل","",""],
+ [5,"Is the shift free from cash discrepancies and aggregator mismatches?","الشيفت خالي من فروقات النقدية واختلافات التطبيقات؟","No undeclared variance","مفيش فرق غير معلن","",""],
+ [5,"Has the POS been converted to the correct incoming shift?","الكاشير اتحوّل للشيفت الجاي الصح؟","Converted","اتحوّل","",""],
+ [5,"Is stock sufficient for the incoming shift with no expected shortages?","المخزون كفاية للشيفت الجاي ومفيش نقص متوقع؟","Milk · cups · food · packaging · condiments","لبن · أكواب · أكل · تغليف · إضافات","",""],
+ [5,"Are all complaint follow-ups and customer recovery actions closed or handed over?","كل متابعات الشكاوى وإجراءات استرضاء العملاء اتقفلت أو اتسلّمت؟","Closed or handed over","اتقفلت أو اتسلّمت","",""],
+ [5,"Is manpower sufficient to cover the incoming rush periods?","العمالة كفاية تغطي ذروات الشيفت الجاي؟","Sufficient for peak","كفاية للذروة","",""],
+ [5,"Has the outgoing Shift Leader declared what is OK, what is not, and the top priority — and have you recorded it?","قائد الشيفت الخارج قال إيه اللي تمام وإيه اللي لأ وإيه الأولوية — وانت سجّلتها؟","Declared verbally, recorded by the incoming SL","اتقالت شفوي واتسجّلت من القائد الداخل","","Handover summary"]]},
+{id:"f3",code:"03",kind:"checklist",who:"store",freq:"daily",name:"Closing Checklist",nameAr:"شيك ليست القفل",
+ owner:"Closing Shift Leader",ownerAr:"قائد شيفت القفل",win:"From closing time until the store is secured",winAr:"من وقت القفل لحد ما الفرع يتأمّن",often:"Every close",oftenAr:"كل قفل",
+ ver:"Store Manager reviews the next morning against what the opening SL actually found",verAr:"مدير الفرع بيراجع الصبح اللي بعده مقابل اللي قائد شيفت الفتح لقاه فعلاً",
+ note:"The only process whose entire audience is somebody who is not in the building.",noteAr:"العملية الوحيدة اللي كل جمهورها ناس مش موجودة في الفرع.",
+ att:"By submitting this checklist I confirm the store has been safely closed, cleaned and secured — and that all items have been physically verified, not estimated or assumed.",attAr:"بإرسال الشيك ليست دي أنا بأكد إن الفرع اتقفل واتنضّف واتأمّن — وإن كل بند اتشاف فعلياً، مش تقدير ولا افتراض.",
+ secs:[["Secure operations","تأمين العمليات"],["Food safety lock","قفل سلامة الغذاء"],["Equipment cleaning & shutdown","نضافة وإغلاق المعدات"],["Store reset","إعادة ضبط الفرع"],["Store cleaning","نضافة الفرع"],["Food waste","هدر الطعام"],["Final lock & sign-off","القفل النهائي والتوقيع"]],
+ items:[
+ [0,"Have in-store sales stopped and Talabat and delivery been closed per cut-off?","مبيعات الفرع وقفت وطلبات والدليفري اتقفلوا حسب موعد الإيقاف؟","No open orders","مفيش أوردرات مفتوحة","",""],
+ [0,"Has the POS been closed, spot check printed, and cash matched?","الكاشير اتقفل وفحص المطابقة اتطبع والنقدية اتطابقت؟","Counted with a witness · witness required","العد بشاهد · بشاهد","C",""],
+ [0,"Is the till free from unexplained variance?","الدرج خالي من أي فرق غير مفسّر؟","Any variance declared and documented","أي فرق يتعلن ويتوثّق","",""],
+ [0,"Has cash been secured in the safe and the daily deposit prepared for Finance?","النقدية اتأمّنت في الخزنة وإيداع اليوم اتجهّز للمالية؟","Safe key with SL or SM only","مفتاح الخزنة مع قائد الشيفت أو مدير الفرع بس","",""],
+ [1,"Have all expired or unsafe items been removed and all shelf life and MRD labels verified?","كل الأصناف المنتهية أو غير الآمنة اتشالت وكل لابلز الصلاحية والـ MRD اتأكدت؟","Nothing past MRD left overnight","مفيش حاجة عدّت الـ MRD بتبات","C",""],
+ [1,"Are milk and all chilled products stored and refrigerated correctly overnight?","اللبن وكل المنتجات المبرّدة متخزّنة ومبرّدة صح بالليل؟","Correct overnight storage","تخزين ليلي صح","C",""],
+ [1,"Have display fridges been emptied and secured as per standard?","تلاجات العرض اتفضّت واتأمّنت حسب الـ Standard؟","Emptied and secured","اتفضّت واتأمّنت","C",""],
+ [1,"Are all fridges within safe temperature range before closing?","كل التلاجات ضمن المدى الآمن قبل القفل؟","1–5°C · freezer −18 to −12°C","1–5°C · الفريزر −18 لـ −12°C","PC","F1 / F2 / F3 / F4 / F5 °C"],
+ [1,"Is refrigeration confirmed ON for overnight?","التبريد متأكد إنه شغال طول الليل؟","Confirmed ON","متأكد إنه شغال","C",""],
+ [1,"Is the store free from exposed food that could attract pests?","الفرع خالي من أكل مكشوف ممكن يجذب حشرات؟","Nothing left exposed","مفيش حاجة مكشوفة","C",""],
+ [1,"Is the store free from any signs of pest activity?","الفرع خالي من أي علامات نشاط حشرات؟","Insects · flies · ants · droppings","حشرات · دبان · نمل · مخلفات","C",""],
+ [2,"Have all group heads been run for 10s with the closed porta filter installed?","كل الهيدز اشتغلت 10 ثواني والبورتافلتر المقفول مركّب؟","All heads, 10s each","كل الهيدز، 10 ثواني لكل واحد","",""],
+ [2,"Have both steam arms been cleaned submerged in hot water inside the pitcher?","ذراعين البخار اتنضّفوا مغمورين في مياه سخنة جوه الجاج؟","Submerged, not wiped","مغمورين، مش ممسوحين","",""],
+ [2,"Have both grinders been rotated and the chutes cleaned?","الجرايندرين اتلفّوا والمجاري اتنضّفت؟","Rotated left and right, chute clear","لفّة يمين وشمال، المجرى فاضي","P",""],
+ [2,"Have both blenders and all jugs been cleaned to standard?","البلندرين وكل الجاجات اتنضّفوا حسب الـ Standard؟","No residue or odour","مفيش بقايا ولا ريحة","P",""],
+ [2,"Have the ice maker interior, filter and bin been cleaned and emptied to standard?","ماكينة التلج من جوه والفلتر والحاوية اتنضّفوا واتفضّوا حسب الـ Standard؟","Interior · filter · bin","من جوه · الفلتر · الحاوية","P",""],
+ [2,"Has the speed oven been cleaned and shut down according to machine SOP?","الفرن السريع اتنضّف واتقفل حسب الـ SOP؟","Per machine SOP","حسب الـ SOP","PO",""],
+ [2,"Have porta filters and all tools been cleaned to standard?","البورتافلترز وكل الأدوات اتنضّفوا حسب الـ Standard؟","Before and after","قبل وبعد","P",""],
+ [2,"Have towels been cleaned and stored properly?","الفوط اتغسلت واتخزّنت صح؟","Cleaned and stored","اتغسلت واتخزّنت","",""],
+ [2,"Have the coffee machine and grinders been shut down according to machine SOP?","ماكينة القهوة والجرايندرز اتقفلوا حسب الـ SOP؟","Never deviate from the SOP","متخرجش عن الـ SOP أبداً","",""],
+ [2,"Is all equipment operating normally with nothing to flag?","كل المعدات شغالة عادي ومفيش حاجة تتبلّغ؟","Any abnormal behaviour ticketed","أي سلوك غير طبيعي يتفتحله تذكرة","",""],
+ [3,"Is the Hot station cleared, organised and reset to 5S standard?","محطة الهوت اتفضّت واترتبت واترجعت للـ 5S؟","Cleared · organised · reset","اتفضّت · اترتبت · اترجعت","P",""],
+ [3,"Is the Cold station cleared, organised and reset to 5S standard?","محطة الكولد اتفضّت واترتبت واترجعت للـ 5S؟","Cleared · organised · reset","اتفضّت · اترتبت · اترجعت","P",""],
+ [3,"Is the Food station cleared, organised and reset to 5S standard?","محطة الفود اتفضّت واترتبت واترجعت للـ 5S؟","Cleared · organised · reset","اتفضّت · اترتبت · اترجعت","P",""],
+ [3,"Is the Dispatching station cleared, organised and reset to 5S standard?","محطة الديسباتش اتفضّت واترتبت واترجعت للـ 5S؟","Cleared · organised · reset","اتفضّت · اترتبت · اترجعت","P",""],
+ [3,"Have all tables and chairs been returned to standard layout, and outdoor furniture moved inside if required?","كل الترابيزات والكراسي رجعت للترتيب الأساسي والأثاث الخارجي اتدخّل لو لازم؟","Standard layout","الترتيب الأساسي","",""],
+ [4,"Have tables, chairs, windows and doors been cleaned to standard?","الترابيزات والكراسي والشبابيك والأبواب اتنضّفوا حسب الـ Standard؟","Cleaned to standard","اتنضّفوا حسب الـ Standard","",""],
+ [4,"Has the floor been dust-mopped, washed and mopped in sections?","الأرضية اتكنست واتغسلت واتمسحت على أقسام؟","In sections, not one pass","على أقسام مش مرة واحدة","",""],
+ [4,"Have all bins been emptied and garbage removed from the store?","كل صناديق الزبالة اتفضّت والزبالة اتشالت من الفرع؟","Removed from the store","اتشالت من الفرع","",""],
+ [4,"Is the indoor seating area clean and presentable?","منطقة الجلوس الداخلية نضيفة ومرتبة؟","Ready for the morning","جاهزة للصبح","P",""],
+ [4,"Is the outdoor area cleaned, if applicable?","المنطقة الخارجية اتنضّفت، لو موجودة؟","N/A if not applicable","N/A لو مش موجودة","PN",""],
+ [4,"Are the bathrooms clean and reset to standard?","الحمامات نضيفة وراجعة للـ Standard؟","Clean · stocked · no smell","نضيفة · متجهّزة · مفيش ريحة","P",""],
+ [4,"Is the hand wash sink clean, accessible and stocked with soap and tissue?","حوض غسيل الأيدي نضيف ومتاح وفيه صابون ومناديل؟","Clean · accessible · stocked","نضيف · متاح · متجهّز","C",""],
+ [4,"Have all shelves, storage areas and the locker room been cleaned and organised?","كل الأرفف والمخازن وغرفة اللوكرز اتنضّفت واترتبت؟","Cleaned and organised","اتنضّفت واترتبت","",""],
+ [5,"Has all food waste from today been recorded with a reason against each item?","كل هدر الطعام النهاردة اتسجّل وقدّام كل صنف السبب؟","Expired · out of temperature · made wrong · dropped · over-prepped. Beverage materials are read monthly through variance, not logged here.","منتهي · بره الحرارة · اتعمل غلط · وقع · تحضير زيادة. مواد المشروبات بتتقرا شهرياً بالفرق، مش بتتسجّل هنا.","",""],
+ [6,"Have all non-essential lights been turned off?","كل الأنوار غير الضرورية اتقفلت؟","Non-essential only","غير الضرورية بس","",""],
+ [6,"Have all doors and shutters been locked and security systems activated?","كل الأبواب والشتر اتقفلوا وأنظمة الأمان اتفعّلت؟","Locked and armed","مقفولة ومفعّلة","",""],
+ [6,"Has a final walk of the counter and front area been completed with no critical risks remaining?","لفة أخيرة على الكاونتر والمنطقة الأمامية اتعملت ومفيش مخاطر حرجة؟","Physically walked","لفّة فعلية","",""],
+ [6,"Have closing notes been logged for the opening shift?","ملاحظات القفل اتسجّلت لشيفت الفتح؟","Minimum one note even if there are no issues","ملاحظة واحدة على الأقل حتى لو مفيش مشاكل","","Closing note"]]},
+{id:"f6",code:"06",kind:"checklist",who:"store",freq:"daily",name:"Temperature Control Checklist",nameAr:"شيك ليست مراقبة الحرارة",
+ owner:"Shift Leader on duty at each check point",ownerAr:"قائد الشيفت اللي في الخدمة عند كل نقطة فحص",win:"Twice a day — once between Opening and Handover, once between Handover and Closing",winAr:"مرتين في اليوم — مرة بين الفتح والتسليم ومرة بين التسليم والقفل",often:"Twice a day",oftenAr:"مرتين في اليوم",
+ ver:"Store Manager reviews the day's five rounds and re-measures one recorded value each week · Area Manager audits",verAr:"مدير الفرع بيراجع الخمس جولات وبيعيد قياس قيمة واحدة كل أسبوع · مدير المنطقة بيدقّق",
+ note:"Write the reading — never a tick. Probe the product, not the air. Any reading out of range is a food-safety item: inform the Area Manager the same day.",noteAr:"اكتب القراية — أبداً مش علامة. قيس المنتج مش الهوا. أي قراية بره المدى دي بند سلامة غذاء: بلّغ مدير المنطقة في نفس اليوم.",
+ att:"Each round was measured at the time recorded, on the product and not the air.",attAr:"كل جولة اتقاست في الوقت المسجّل، على المنتج مش على الهوا.",
+ secs:[["Round 1 · between Opening and Handover","الجولة 1 · بين الفتح والتسليم"],["Round 2 · between Handover and Closing","الجولة 2 · بين التسليم والقفل"],["Daily close-out","إقفال اليوم"]],
+ items:[
+ [0,"Round 1 — was it taken when it should be? When: mid-morning.","الجولة 1 — اتاخدت في وقتها؟ امتى: منتصف الصبح.","Record the clock time of the round","سجّل وقت الجولة بالساعة","","Time"],
+ [0,"Is fridge 1 within range?","هل تلاجة 1 ضمن المدى؟","1–5°C","1–5°C","C","°C"],[0,"Is fridge 2 within range?","هل تلاجة 2 ضمن المدى؟","1–5°C","1–5°C","C","°C"],[0,"Is fridge 3 within range?","هل تلاجة 3 ضمن المدى؟","1–5°C","1–5°C","C","°C"],[0,"Is fridge 4 within range?","هل تلاجة 4 ضمن المدى؟","1–5°C","1–5°C","C","°C"],[0,"Is fridge 5 within range?","هل تلاجة 5 ضمن المدى؟","1–5°C","1–5°C","C","°C"],
+ [0,"Is the freezer within range?","هل الفريزر ضمن المدى؟","−18 to −12°C","−18 لـ −12°C","C","°C"],
+ [0,"Is product probe 1 within range? Name the item.","هل عينة المنتج 1 ضمن المدى؟ اكتب اسم الصنف.","≤ 5°C — probe the product, not the air","≤ 5°C — قيس المنتج مش الهوا","C","Item + °C"],
+ [0,"Is product probe 2 within range? Name the item.","هل عينة المنتج 2 ضمن المدى؟ اكتب اسم الصنف.","≤ 5°C — probe the product, not the air","≤ 5°C — قيس المنتج مش الهوا","C","Item + °C"],
+ [0,"Any reading out of range this round?","في أي قراية بره المدى في الجولة دي؟","If yes — discard affected stock, move stock, raise a ticket, inform the Area Manager the same day","لو أيوة — تخلّص من المخزون المتأثر، حرّك المخزون، افتح تذكرة، بلّغ مدير المنطقة في نفس اليوم","CI",""],
+ [1,"Round 2 — was it taken when it should be? When: evening.","الجولة 2 — اتاخدت في وقتها؟ امتى: بالليل.","Record the clock time of the round","سجّل وقت الجولة بالساعة","","Time"],
+ [1,"Is fridge 1 within range?","هل تلاجة 1 ضمن المدى؟","1–5°C","1–5°C","C","°C"],[1,"Is fridge 2 within range?","هل تلاجة 2 ضمن المدى؟","1–5°C","1–5°C","C","°C"],[1,"Is fridge 3 within range?","هل تلاجة 3 ضمن المدى؟","1–5°C","1–5°C","C","°C"],[1,"Is fridge 4 within range?","هل تلاجة 4 ضمن المدى؟","1–5°C","1–5°C","C","°C"],[1,"Is fridge 5 within range?","هل تلاجة 5 ضمن المدى؟","1–5°C","1–5°C","C","°C"],
+ [1,"Is the freezer within range?","هل الفريزر ضمن المدى؟","−18 to −12°C","−18 لـ −12°C","C","°C"],
+ [1,"Is product probe 1 within range? Name the item.","هل عينة المنتج 1 ضمن المدى؟ اكتب اسم الصنف.","≤ 5°C — probe the product, not the air","≤ 5°C — قيس المنتج مش الهوا","C","Item + °C"],
+ [1,"Is product probe 2 within range? Name the item.","هل عينة المنتج 2 ضمن المدى؟ اكتب اسم الصنف.","≤ 5°C — probe the product, not the air","≤ 5°C — قيس المنتج مش الهوا","C","Item + °C"],
+ [1,"Any reading out of range this round?","في أي قراية بره المدى في الجولة دي؟","If yes — discard affected stock, move stock, raise a ticket, inform the Area Manager the same day","لو أيوة — تخلّص من المخزون المتأثر، حرّك المخزون، افتح تذكرة، بلّغ مدير المنطقة في نفس اليوم","CI",""],
+ [2,"Were both standalone rounds completed today?","الجولتين المستقلتين اتعملوا النهاردة؟","2 of 2 — the other three are inside Opening, Handover and Closing","2 من 2 — التلاتة التانيين جوه الفتح والتسليم والقفل","",""],
+ [2,"Are today's readings different from yesterday's?","قرايات النهاردة مختلفة عن قرايات امبارح؟","Identical readings day after day are a consistency flag — the Store Manager checks these","القرايات المتطابقة يوم ورا يوم علامة على مشكلة اتساق — مدير الفرع بيشيك عليها","",""]]},
+{id:"f4",code:"04",kind:"checklist",who:"store",freq:"weekly",name:"Weekly Checklist — Deep Clean & Water Quality",nameAr:"الشيك ليست الأسبوعية — نضافة عميقة وجودة المياه",
+ owner:"Shift Leader on duty",ownerAr:"قائد الشيفت اللي في الخدمة",win:"A low-traffic period — never during peak. About 90 minutes.",winAr:"وقت حركة قليلة — أبداً مش في الذروة. حوالي 90 دقيقة.",often:"Once a week, on Saturday",oftenAr:"مرة في الأسبوع، يوم السبت",
+ ver:"Store Manager confirms completion weekly · Area Manager audits",verAr:"مدير الفرع بيتأكد من الإتمام أسبوعياً · مدير المنطقة بيدقّق",
+ note:"Record the actual value where a value is asked for — do not tick without measuring. This is the only routine that checks water quality.",noteAr:"اكتب القيمة الحقيقية لما القيمة تتطلب — متحطش علامة من غير ما تقيس. ده الروتين الوحيد اللي بيشيك على المياه.",
+ att:"By submitting this checklist I confirm every value was measured, not estimated.",attAr:"بتقديمي للشيك ليست دي أنا بأكّد إن كل قيمة اتقاست، مش اتقدّرت.",
+ secs:[["Water quality","جودة المياه"],["Coffee equipment","معدات القهوة"],["Cold equipment","معدات الكولد"],["Food equipment","معدات الفود"],["Refrigeration","التبريد"],["Storage room","المخزن"],["Front of house","واجهة الفرع"]],
+ items:[
+ [0,"Has TDS been measured at the mains inlet, before any filtration?","هل الـ TDS اتقاس عند مدخل المياه الرئيسي قبل أي فلترة؟","No limit — this is the diagnostic baseline","مفيش حد — دي القراية المرجعية","","ppm"],
+ [0,"Is the TDS on the line feeding the coffee machine within range, after its filter?","هل الـ TDS على خط ماكينة القهوة ضمن المدى بعد الفلتر؟","75–180 ppm","75–180 ppm","P","ppm"],
+ [0,"Is the TDS on the line feeding the ice maker within range, after its filter?","هل الـ TDS على خط ماكينة التلج ضمن المدى بعد الفلتر؟","75–180 ppm","75–180 ppm","P","ppm"],
+ [0,"Is the TDS at the filtered sink tap within range?","هل الـ TDS عند حنفية الحوض المفلترة ضمن المدى؟","75–180 ppm","75–180 ppm","P","ppm"],
+ [0,"Is every water filter's logged change date within its service interval?","هل تاريخ تغيير كل فلتر مياه المسجّل ضمن فترة الخدمة؟","All filters within interval","كل الفلاتر ضمن الفترة","",""],
+ [1,"Is the grinder free of residue and old grounds, with the hopper removed and beans emptied?","هل الجرايندر خالي من الرواسب والبن القديم بعد شيل الهوبر وتفضية الحبوب؟","No residue, no old grounds","مفيش رواسب ولا بن قديم","P",""],
+ [1,"Is the hopper free of oil film and residue after cleaning?","هل الهوبر خالي من طبقة الزيت والرواسب بعد النضافة؟","No oil film, no residue","مفيش طبقة زيت ولا رواسب","P",""],
+ [1,"Have the cleaning crystals fully passed through, with the following shot running clean?","هل كريستالات التنظيف عدّت بالكامل والشوت اللي بعدها طلع نضيف؟","Crystals fully passed through, shot clean","الكريستالات عدّت بالكامل، الشوت نضيف","P",""],
+ [1,"Has a reverse cycle been run on all three group heads, with the first shot from each purged?","هل اتعملت دورة عكسية على التلات هيدات واتصرف أول شوت من كل واحدة؟","All three completed and purged","التلاتة اتعملوا واتصرفوا","P",""],
+ [1,"Are the tray, lid, grille, basin and the three heads free of residue and scale after cleaning?","هل الصينية والغطا والشبكة والحوض والتلات هيدات خالية من الرواسب والترسبات بعد النضافة؟","No residue, no scale","مفيش رواسب ولا ترسبات","P",""],
+ [1,"Are the grinder weights within tolerance after cleaning at 7.5g, 15g and 22.5g?","هل أوزان الجرايندر ضمن السماحية بعد النضافة عند 7.5g و15g و22.5g؟","Each within ± 0.5g","كل واحد ضمن ± 0.5g","","7.5 / 15 / 22.5 g"],
+ [1,"Has extraction been re-validated within standard on both blends after cleaning?","هل الاستخلاص اتأكد تاني ضمن الـ Standard على الخلطتين بعد النضافة؟","Double 50–60ml in 25–30s · triple 75–90ml in 50–60s","دوبل 50–60ml في 25–30 ث · تربل 75–90ml في 50–60 ث","P","Values"],
+ [2,"Are all blenders and their components free of residue and odour after cleaning?","هل كل البلندرات وأجزاءها خالية من الرواسب والريحة بعد النضافة؟","No residue, no odour","مفيش رواسب ولا ريحة","P",""],
+ [2,"Is the ice bin empty, dry and free of scale, slime and mould, with the lid closing fully?","هل صندوق التلج فاضي وناشف وخالي من الترسبات والطبقة اللزجة والعفن والغطا بيقفل؟","No scale, slime or mould; lid closes fully","مفيش ترسبات ولا طبقة لزجة ولا عفن؛ الغطا بيقفل","P",""],
+ [2,"Are the ice maker interior, exterior and filter clean and free of scale, slime and mould?","هل ماكينة التلج من جوه وبره والفلتر نضاف وخاليين من الترسبات والطبقة اللزجة والعفن؟","No visible scale, slime or mould","مفيش ترسبات ولا طبقة لزجة ولا عفن ظاهرة","P",""],
+ [2,"Are the pumps, squeezers and sauce containers emptied, washed and fully dry before refilling?","هل البمبات والعصّارات وعلب الصوص اتفضّت واتغسلت ونشفت بالكامل قبل التعبئة؟","Clean, dry, no residue — do not refill until dry","نضيفة وناشفة ومفيش رواسب — متعبّيش قبل ما تنشف","P",""],
+ [2,"Are the powder scoops and boxes washed, dry and free of caking?","هل مغارف وعلب الباودر متغسولة وناشفة وخالية من التكتّل؟","Dry, no caking","ناشفة، مفيش تكتّل","P",""],
+ [3,"Is the speed oven cavity free of food residue and carbon build-up?","هل جوف السبيد أوفن خالي من بقايا الأكل والكربون؟","No food residue, no carbon build-up","مفيش بقايا أكل ولا كربون","PO",""],
+ [3,"Are the toaster and all heating equipment clean, with crumb trays emptied?","هل التوستر وكل معدات التسخين نضاف وصواني الفتات فاضية؟","No crumbs, no residue","مفيش فتات ولا رواسب","P",""],
+ [3,"Have the food preparation surfaces and utensils been deep cleaned and sanitised?","هل أسطح تحضير الأكل والأدوات اتنضّفت نضافة عميقة واتعقّمت؟","No residue, sanitised","مفيش رواسب، ومعقّمة","P",""],
+ [4,"Have all 5 fridges been emptied and their interiors and shelves washed?","هل الخمس تلاجات اتفضّت وجوفها وأرففها اتغسلت؟","No spills, no residue, no odour","مفيش انسكاب ولا رواسب ولا ريحة","P",""],
+ [4,"Are the door seals on every fridge and freezer intact, clean and sealing fully?","هل جوانات أبواب كل تلاجة وفريزر سليمة ونضيفة وبتقفل بالكامل؟","Intact, clean, sealing fully","سليمة ونضيفة وبتقفل بالكامل","P",""],
+ [4,"Are the condenser coils and vents clear of dust, and the drip trays empty and clean?","هل ملفات المكثف والفتحات نضيفة من التراب وصواني التنقيط فاضية ونضيفة؟","Clear, unobstructed, trays empty","نضيفة ومفتوحة والصواني فاضية","P",""],
+ [4,"Are the fridges and freezer within range after restocking?","هل التلاجات والفريزر ضمن المدى بعد إعادة التعبئة؟","Fridge 1–5°C · freezer −18 to −12°C","التلاجة 1–5°C · الفريزر −18 لـ −12°C","","°C"],
+ [5,"Are the storage shelves emptied, wiped and dry, with nothing left on the floor?","هل أرفف المخزن اتفضّت واتمسحت ونشفت ومفيش حاجة على الأرض؟","Clean, dry, nothing on the floor","نضيف وناشف ومفيش حاجة على الأرض","P",""],
+ [5,"Are the storage room temperature and humidity within range?","هل حرارة المخزن والرطوبة ضمن المدى؟","18–27°C and 40–60% humidity","18–27°C ورطوبة 40–60%","","°C / %"],
+ [5,"Are all chemicals on the designated shelf, physically separated from food?","هل كل الكيماويات على الرف المخصص ومنفصلة فعلياً عن الأكل؟","Physically separated","منفصلة فعلياً","P",""],
+ [5,"Is the lowest shelf at least 15 cm clear of the floor?","هل أقل رف على بُعد 15 سم على الأقل من الأرضية؟","≥ 15 cm","15 سم أو أكتر","",""],
+ [5,"Has FIFO / FEFO been re-set across all stock, with expired or unlabelled stock removed and recorded?","هل الـ FIFO / FEFO اتظبط تاني على كل المخزون واتشال المنتهي أو اللي من غير لابل واتسجّل؟","Earliest expiry to the front · zero expired items","الأقرب انتهاءً قدّام · صفر أصناف منتهية","P",""],
+ [6,"Are the seating, tables and chairs deep cleaned including undersides and legs?","هل الجلوس والترابيزات والكراسي اتنضّفوا نضافة عميقة بما فيها من تحت والرجلين؟","No soiling, no gum, no marks","مفيش اتساخ ولا لبان ولا علامات","P",""],
+ [6,"Are the windows, glass and door handles clean and smear-free inside and out?","هل الشبابيك والزجاج ومقابض الأبواب نضيفة ومن غير بقع من جوه وبره؟","Smear-free","من غير بقع","P",""],
+ [6,"Are the floors deep cleaned including corners, edges and under furniture?","هل الأرضيات اتنضّفت نضافة عميقة بما فيها الأركان والحواف وتحت الأثاث؟","No debris, no build-up at edges","مفيش مخلفات ولا تراكم عند الحواف","P",""]]},
+{id:"f5",code:"05",kind:"checklist",who:"store",freq:"event",name:"Receiving Checklist",nameAr:"شيك ليست الاستلام",
+ owner:"Shift Leader on duty when the shipment arrives",ownerAr:"قائد الشيفت اللي في الخدمة لما الشحنة توصل",win:"At the vehicle, before unloading is finished. About 20–30 minutes.",winAr:"عند العربية، قبل ما التفريغ يخلص. حوالي 20–30 دقيقة.",often:"Every shipment",oftenAr:"كل شحنة",
+ ver:"Store Manager reviews rejections and tickets · rejected batches escalated to supply chain the same day",verAr:"مدير الفرع بيراجع المرفوضات والتذاكر · التشغيلات المرفوضة بتتصعّد لسلسلة الإمداد في نفس اليوم",
+ note:"Complete the common checks, then the section for the product type you received (N/A for the rest), then close out. Anything outside standard is rejected at the vehicle.",noteAr:"اعمل الفحوصات المشتركة، وبعدين القسم بتاع نوع المنتج اللي وصل (N/A للباقي)، وبعدين اقفل. أي حاجة بره الـ Standard بتترفض عند العربية.",
+ att:"By submitting this checklist I confirm every product was physically inspected and measured at the vehicle, and every rejection is recorded.",attAr:"بتقديمي للشيك ليست دي أنا بأكّد إن كل منتج اتفحص واتقاس فعلياً عند العربية، وإن كل رفض اتسجّل.",
+ secs:[["Paperwork","الأوراق"],["Vehicle","العربية"],["Milk (ambient UHT)","اللبن (UHT عادي)"],["Coffee","القهوة"],["Powders, sauces & syrups","الباودر والصوصات والسيرب"],["Chilled & frozen food","الأكل المبرّد والمجمّد"],["Close out","الإقفال"]],
+ items:[
+ [0,"Has the delivery note been requested from the driver and is it legible?","هل إذن التسليم اتطلب من السائق وهو واضح؟","Present and legible","موجود وواضح","",""],
+ [0,"Does the delivery note match the branch order line by line?","هل إذن التسليم مطابق لأوردر الفرع سطر بسطر؟","Items, codes and quantities match the order","الأصناف والأكواد والكميات مطابقة","",""],
+ [1,"Is the vehicle storage space clean, dry, pest-free and undamaged?","هل مكان التخزين في العربية نضيف وناشف وخالي من الحشرات وسليم؟","Clean, floor dry, no pests, no visible damage","نضيفة، الأرضية ناشفة، مفيش حشرات ولا تلف ظاهر","P",""],
+ [1,"Is the vehicle temperature within range for this shipment type?","هل حرارة العربية ضمن المدى لنوع الشحنة ده؟","Chilled 1–5°C · frozen −18 to −12°C · ambient no limit","المبرّد 1–5°C · المجمّد −18 لـ −12°C · العادي مفيش حد","C","°C"],
+ [1,"Is the vehicle free of bad odours and leakage?","هل العربية خالية من الروايح الوحشة والتسريب؟","No odour, no leakage","مفيش ريحة ولا تسريب","",""],
+ [2,"Are 2–3 pallets sampled and the product temperature within range?","هل اتاخد عينة من 2–3 بالتات وحرارة المنتج ضمن المدى؟","15–25°C (ambient UHT) — probe the product, not the air","15–25°C (UHT عادي) — قيس المنتج مش الهوا","N","°C"],
+ [2,"Is the batch number present and legible on every sample?","هل رقم التشغيلة موجود وواضح على كل عينة؟","Legible on all samples","واضح على كل العينات","PN",""],
+ [2,"Is every sample free of warping, bloating, leakage, curdling and soiling?","هل كل عينة خالية من التشوّه والانتفاخ والتسريب والتجبّن والاتساخ؟","All conditions met","كل الشروط متحققة","PN",""],
+ [2,"Is the production date within the accepted window?","هل تاريخ الإنتاج ضمن المدة المقبولة؟","Maximum 2 months after production","أقصاه شهرين بعد الإنتاج","N","Date"],
+ [3,"Have 2–3 bags of each coffee type been sampled?","هل اتاخد عينة من 2–3 شكاير من كل نوع قهوة؟","2–3 bags per type","2–3 شكاير لكل نوع","N",""],
+ [3,"Is the batch number present and legible on every bag sampled?","هل رقم التشغيلة موجود وواضح على كل شكارة اتاخد منها عينة؟","Legible on all samples","واضح على كل العينات","PN",""],
+ [3,"On the pressure test, does air escape only through the valve, with seams intact and no bloat?","في اختبار الضغط، هل الهوا بيخرج من الصمام بس واللحامات سليمة ومفيش انتفاخ؟","Valve functioning, seams intact, no bloat","الصمام شغال، اللحامات سليمة، مفيش انتفاخ","PN",""],
+ [3,"Is the roast date on every sample within the accepted window?","هل تاريخ التحميص على كل عينة ضمن المدة المقبولة؟","3–6 weeks after roasting","3–6 أسابيع بعد التحميص","N","Date"],
+ [4,"Have 2–3 units of each type been sampled?","هل اتاخد عينة من 2–3 وحدات من كل نوع؟","2–3 units per type","2–3 وحدات لكل نوع","N",""],
+ [4,"Is the batch legible, the unit free of cracks, and the valve and lid present and tightly sealed?","هل التشغيلة واضحة والوحدة من غير شروخ والصمام والغطا موجودين ومقفولين كويس؟","Sealed and undamaged","مقفولة وسليمة","PN",""],
+ [4,"Is the powder free-flowing, dry and free of lumps?","هل الباودر سايب وناشف وخالي من التكتّل؟","Free-flowing and dry","سايبة وناشفة","PN",""],
+ [4,"Is every sample within its expiry date on arrival?","هل كل عينة ضمن تاريخ صلاحيتها عند الوصول؟","Within date on arrival","ضمن الصلاحية عند الوصول","N","Date"],
+ [5,"Is the product temperature within range on 2–3 units of each type?","هل حرارة المنتج ضمن المدى على 2–3 وحدات من كل نوع؟","Chilled ≤ 5°C · frozen −18 to −12°C — probe the product, not the air","المبرّد ≤ 5°C · المجمّد −18 لـ −12°C — قيس المنتج مش الهوا","CN","°C"],
+ [5,"Is the packaging intact with no thawing and no refreeze marks?","هل العبوة سليمة ومفيش ذوبان ولا علامات إعادة تجميد؟","All conditions met","كل الشروط متحققة","PN",""],
+ [5,"Are the expiry and MRD within date on arrival?","هل الصلاحية والـ MRD ضمن التاريخ عند الوصول؟","Within date on arrival","ضمن الصلاحية عند الوصول","N","Date"],
+ [6,"Do the counted quantities match the delivery note exactly?","هل الكميات المعدودة مطابقة لإذن التسليم بالظبط؟","Counts match exactly","الأعداد مطابقة بالظبط","",""],
+ [6,"Do the items and codes match the delivery note?","هل الأصناف والأكواد مطابقة لإذن التسليم؟","Items and codes match","الأصناف والأكواد مطابقة","",""],
+ [6,"Has every damaged, expired or out-of-temperature product been physically separated and marked?","هل كل منتج تالف أو منتهي أو بره الحرارة اتفصل فعلياً واتعلّم؟","Separated and marked, not put away","متفصل ومتعلّم، مش متخزّن","P",""],
+ [6,"Has every rejection been recorded in the receiving log with product, quantity and reason?","هل كل رفض اتسجّل في سجل الاستلام بالمنتج والكمية والسبب؟","Every rejection logged — a rejection with no record did not happen","كل رفض بيتسجّل — الرفض من غير سجل ما حصلش","","Rejections"],
+ [6,"Have the Store Manager and the relevant department been informed of every rejection the same day?","هل مدير الفرع والقسم المعني اتبلّغوا بكل رفض في نفس اليوم؟","Informed the same day — Purchasing, Quality or Operations","اتبلّغوا في نفس اليوم — المشتريات أو الجودة أو العمليات","",""],
+ [6,"Has the accepted stock been put away to FIFO / FEFO immediately?","هل المخزون المقبول اتخزّن بـ FIFO / FEFO فوراً؟","Earliest expiry to the front, put away now not later","الأقرب انتهاءً قدّام، بيتخزّن دلوقتي مش بعدين","",""],
+ [6,"Is the receiving log complete, including every rejection, and submitted the same day?","هل سجل الاستلام كامل بما فيه كل المرفوضات ومتقدّم في نفس اليوم؟","Complete and submitted the same day","كامل ومتقدّم في نفس اليوم","",""]]},
+{id:"f7",code:"07",kind:"audit",who:"am",freq:"visit",name:"World Class Operation Visit (WCO)",nameAr:"زيارة التشغيل عالمي المستوى",
+ owner:"Area Manager",ownerAr:"مدير المنطقة",win:"Walk the stations in order. Photograph every fail.",winAr:"لف على المحطات بالترتيب. صوّر كل فشل.",often:"Structured store visit",oftenAr:"زيارة فرع منظمة",
+ ver:"2 points per question · espresso and milk beverages 10 points each · N/A excluded from both numerator and denominator",verAr:"درجتان لكل سؤال · الإسبريسو ومشروبات الحليب 10 درجات لكل واحد · N/A بتتشال من البسط والمقام",
+ note:"Where a question names a value, measure it and record the reading — the answer alone is not the evidence. Any food-safety fail is escalated to the Area Manager and Quality the same day.",noteAr:"لما السؤال يسمّي قيمة، قيسها واكتب القراية — الإجابة لوحدها مش دليل. أي فشل في سلامة الغذاء بيتصعّد لمدير المنطقة والجودة في نفس اليوم.",
+ att:"I walked every station in order and measured every value I recorded.",attAr:"لفّيت على كل المحطات بالترتيب وقست كل قيمة سجّلتها.",
+ secs:[["Display Fridge Area","منطقة ثلاجة العرض"],["Food Station","محطة الفود"],["Cold Station","محطة الكولد"],["Hot Station","محطة الهوت"],["Dispatching Station","محطة التسليم"],["Inventory / Storage","المخزن"],["Overall compliance","الالتزام العام"]],
+ items:[
+ [0,"Is the fridge temperature display within range?","هل درجة حرارة الثلاجة المعروضة ضمن النطاق؟","1–5°C","1–5°C","P","°C",2],
+ [0,"Are 2–3 randomly measured products within range?","هل قياس درجة حرارة 2–3 منتجات عشوائياً ضمن النطاق؟","1–5°C — probe the product, not the air","1–5°C — قيس المنتج مش الهوا","P","°C",2],
+ [0,"Are all items labelled with an approved supplier, with no expired or unapproved items present?","هل كل المنتجات ملصق عليها المورد المعتمد ومفيش منتجات منتهية أو غير معتمدة؟","Zero expired or unapproved","صفر منتهي أو غير معتمد","P","",2],
+ [0,"Is the display clean, organised to 5S, with FIFO / FEFO applied?","هل منطقة العرض نظيفة ومنظمة حسب 5S مع تطبيق FIFO / FEFO؟","Matches the posted 5S standard","مطابقة لستاندرد الـ 5S المعلّق","","",2],
+ [1,"Are the fridge temperature and 2–3 product temperatures within range?","هل درجة حرارة الثلاجة و2–3 منتجات ضمن النطاق؟","1–5°C","1–5°C","P","°C",2],
+ [1,"Is the freezer temperature within range?","هل درجة حرارة الفريزر ضمن النطاق؟","−18 to −12°C","−18 لـ −12°C","P","°C",2],
+ [1,"Is a thermometer available, calibrated and functional?","هل ميزان الحرارة متوفر ومعاير ويعمل؟","Available and calibrated","متوفر ومعاير","","",2],
+ [1,"Is FIFO applied, with no expired or unapproved items present?","هل تطبيق FIFO ومفيش منتجات منتهية أو غير معتمدة؟","Zero expired items","صفر أصناف منتهية","P","",2],
+ [1,"Is the station free of any evidence of microbial contamination?","هل لا توجد مؤشرات على تلوث ميكروبي؟","None visible","مفيش حاجة ظاهرة","P","",2],
+ [1,"Are the equipment and food contact surfaces free of foreign objects?","هل لا توجد أجسام غريبة في المعدات أو على الأسطح الملامسة للغذاء؟","None present","مفيش","P","",2],
+ [1,"Is the station organised to 5S, with no damaged equipment or tools?","هل المحطة منظمة حسب 5S والمعدات والأدوات سليمة؟","Matches standard · nothing damaged","مطابقة · مفيش حاجة تالفة","P","",2],
+ [1,"Is the trash container covered, clean and properly used?","هل حاوية النفايات مغطاة ونظيفة ومستخدمة صح؟","Covered and clean","مغطاة ونظيفة","P","",2],
+ [1,"Are staff wearing gloves and using them correctly?","هل العاملون يرتدون القفازات ويستخدمونها صح؟","Worn and changed between tasks","ملبوسة وبتتغيّر بين المهام","","",2],
+ [1,"Is the handwashing station complete and functioning properly?","هل محطة غسل اليدين مكتملة وتعمل بشكل سليم؟","Soap, tissue, hot water to 38°C within 30s","صابون ومناديل ومياه سخنة 38°C خلال 30 ثانية","","",2],
+ [2,"Are the fridge temperature and 2–3 milk products within range?","هل درجة حرارة الثلاجة و2–3 منتجات حليب ضمن النطاق؟","1–5°C","1–5°C","P","°C",2],
+ [2,"Is the station free of expired and unapproved items?","هل لا توجد منتجات منتهية الصلاحية أو غير معتمدة؟","Zero expired items","صفر أصناف منتهية","P","",2],
+ [2,"Are the tools clean — jugs, blenders and utensils?","هل الأدوات نظيفة — الجاجات والخلاطات والأدوات؟","No residue, no odour","مفيش رواسب ولا ريحة","P","",2],
+ [2,"Are the ice machine and bin clean, closed and free from contamination?","هل ماكينة وحاوية الثلج نظيفة ومغلقة وخالية من التلوث؟","No scale, slime or mould · lid closes fully","مفيش ترسبات ولا طبقة لزجة ولا عفن · الغطا بيقفل","P","",2],
+ [2,"Is the trash container covered and clean?","هل حاوية النفايات مغطاة ونظيفة؟","Covered and clean","مغطاة ونظيفة","P","",2],
+ [2,"Are the sauce containers sealed and do the bottles use the correct pumps?","هل عبوات الصوص محكمة الإغلاق والزجاجات تستخدم المضخات الصحيحة؟","Sealed · correct pump per bottle · 18–20g per pump","مقفولة · البمب الصح لكل زجاجة · 18–20g للبمبة","P","",2],
+ [2,"Is the powder unit intact, with boxes closed when not in use?","هل وحدة البودرات سليمة والصناديق مغلقة عند عدم الاستخدام؟","Intact and closed · one open gallon per type","سليمة ومقفولة · جالون مفتوح واحد لكل نوع","","",2],
+ [2,"Are the dairy and non-dairy tools properly segregated?","هل أدوات الألبان وغير الألبان مفصولة بشكل صحيح؟","Colour-coded positions held","أماكن الألوان محفوظة","","",2],
+ [2,"Is the station free of damaged tools in use?","هل لا يتم استخدام أدوات تالفة في التشغيل؟","Zero damaged tools in use","صفر أدوات تالفة مستخدمة","P","",2],
+ [2,"Is the station organised according to the 5S standard?","هل المحطة منظمة وفقاً لمعيار 5S؟","Matches the posted standard","مطابقة للمعلّق","","",2],
+ [2,"Do the crew follow the JI and recipe standards during preparation?","هل الفريق يلتزم بتعليمات العمل ومعايير الوصفات أثناء التحضير؟","Build sequence liquid → flavour → powder → ice → blend · full pump · levelled scoop · full blend cycle","ترتيب التحضير سائل → فليفر → باودر → تلج → خلط · بمبة كاملة · سكوب مستوي · دورة خلط كاملة","","",2],
+ [3,"Are the fridge temperature and 2–3 milk products within range?","هل درجة حرارة الثلاجة و2–3 منتجات حليب ضمن النطاق؟","1–5°C","1–5°C","P","°C",2],
+ [3,"Is the station free of expired and unapproved items?","هل لا توجد منتجات منتهية الصلاحية أو غير معتمدة؟","Zero expired items · roast date 3–6 weeks","صفر أصناف منتهية · تاريخ التحميص 3–6 أسابيع","P","",2],
+ [3,"Are the tools clean?","هل الأدوات نظيفة؟","No residue, no milk build-up","مفيش رواسب ولا ترسّب لبن","P","",2],
+ [3,"Is the trash container covered and clean?","هل حاوية النفايات مغطاة ونظيفة؟","Covered and clean","مغطاة ونظيفة","P","",2],
+ [3,"Are the powder containers and sauce dispensers sealed?","هل عبوات الصوص والبودر بوكس محكمة الإغلاق؟","Sealed","مقفولة","P","",2],
+ [3,"Is a non-dairy pitcher available and used correctly?","هل إبريق الحليب النباتي متوفر ويستخدم بشكل صحيح؟","Available · used only for non-dairy","متوفر · بيستخدم لغير الألبان بس","","",2],
+ [3,"Is the station organised according to the 5S standard?","هل المحطة منظمة وفقاً لمعيار 5S؟","Matches the posted standard","مطابقة للمعلّق","","",2],
+ [3,"Is the equipment undamaged and cleaned to standard?","هل المعدات سليمة وغير تالفة ويتم تنظيفها وفقاً للمعيار؟","Undamaged · cleaned to the daily protocol","سليمة · متنضّفة حسب البروتوكول اليومي","P","",2],
+ [3,"Does the barista follow the JI for extraction and milk preparation?","هل الباريستا يلتزم بتعليمات العمل في الاستخلاص وتحضير الحليب؟","Milk out of fridge under 3 min · never re-steamed · steam wand purged between drinks","اللبن بره التلاجة أقل من 3 دقايق · مبيتبخّرش تاني · ذراع البخار بيتنضّف بين المشروبات","","",2],
+ [3,"Are the machine parameters within standard?","هل معايير الماكينة ضمن النطاق المحدد؟","Group head 85–92°C · pressure 8–10 bar","الهيد 85–92°C · الضغط 8–10 bar","P","°C / bar",2],
+ [3,"Are the extraction parameters and shot log within standard?","هل معايير الاستخلاص وسجل الشوت ضمن النطاق المحدد؟","Double 15g ± 0.5g → 50–60ml in 25–30s · triple 22.5g ± 0.5g → 75–90ml in 50–60s","دوبل 15g ± 0.5g → 50–60ml في 25–30 ث · تربل 22.5g ± 0.5g → 75–90ml في 50–60 ث","P","g / ml / s",2],
+ [3,"Does the espresso meet standard on taste, aroma and appearance?","هل جودة الإسبريسو مطابقة للمعايير — الطعم والرائحة والمظهر؟","Meets standard on all three","مطابقة في التلاتة","","",10],
+ [3,"Do the milk-based beverages meet standard — cappuccino, latte, flat white?","هل مشروبات الحليب مطابقة للمعايير — كابتشينو، لاتيه، فلات وايت؟","Steamed milk 60–70°C · smooth microfoam","اللبن المبخّر 60–70°C · فوم ناعم","P","°C",10],
+ [3,"Is the water TDS within range, after the filter and after the machine?","هل نسبة الأملاح الذائبة في المياه ضمن النطاق، بعد الفلتر وبعد الماكينة؟","75–180 ppm","75–180 ppm","","ppm",2],
+ [4,"Is the air curtain functioning properly, if applicable?","هل ستارة الهواء تعمل بشكل سليم إن وجدت؟","Functioning","شغالة","N","",2],
+ [4,"Are the orders clearly labelled and organised?","هل الطلبات ملصقة بوضوح ومنظمة؟","Clearly separated, no mixing at peak","مفصولة بوضوح، مفيش خلط في الذروة","","",2],
+ [4,"Is the dispatching station clean and organised to 5S?","هل محطة التسليم نظيفة ومنظمة حسب 5S؟","Matches the posted standard","مطابقة للمعلّق","P","",2],
+ [4,"Are the delivery bags properly sealed?","هل أكياس التوصيل مغلقة بإحكام؟","Bags with 2 stickers · cups sealed, no leaks","الأكياس بـ 2 ستيكر · الأكواب مقفولة، مفيش تسريب","P","",2],
+ [4,"Is the sealing machine clean, undamaged and within its usage limit?","هل ماكينة التغليف نظيفة وغير تالفة وضمن حد الاستخدام؟","Clean and undamaged · counter under 10,000 uses","نظيفة وسليمة · العدّاد أقل من 10,000 استخدام","P","Counter",2],
+ [4,"Were the orders checked against the receipt on 1–2 samples?","هل مطابقة الطلبات مع الإيصال — عينة 1–2 طلب؟","100% checked item by item, including condiments","100% اتراجعت صنف صنف، بما فيها الإضافات","P","",2],
+ [4,"Are orders handed over with verbal confirmation and inside four minutes?","هل يتم تسليم الطلبات بوضوح وبدون تأخير؟","Verbal confirmation with the customer · ticket under 4 minutes","تأكيد شفهي مع العميل · التذكرة أقل من 4 دقايق","","",2],
+ [5,"Are the storage room temperature and humidity within range?","هل درجة حرارة المخزن والرطوبة ضمن النطاق؟","18–27°C and 40–60% humidity","18–27°C ورطوبة 40–60%","P","°C / %",2],
+ [5,"Are the fridge temperature and 2–3 products within range?","هل درجة حرارة الثلاجة و2–3 منتجات ضمن النطاق؟","1–5°C — probe the product, not the air","1–5°C — قيس المنتج مش الهوا","P","°C",2],
+ [5,"Are all suppliers approved, with no expired items present?","هل الموردون معتمدون ولا توجد منتجات منتهية الصلاحية؟","Zero expired · nothing stored outside its designated unit","صفر منتهي · مفيش حاجة متخزّنة بره وحدتها المخصصة","P","",2],
+ [5,"Is FIFO / FEFO applied correctly?","هل تطبيق نظام FIFO / FEFO بشكل صحيح؟","Earliest expiry to the front","الأقرب انتهاءً قدّام","P","",2],
+ [5,"Is the floor clear of stored items, with the lowest shelf clear of it?","هل لا يتم تخزين أي منتجات على الأرض وأقل رف بعيد عنها؟","Nothing on the floor · lowest shelf ≥ 15 cm clear","مفيش حاجة على الأرض · أقل رف على بُعد 15 سم أو أكتر","P","",2],
+ [5,"Is the area organised according to the 5S standard?","هل المنطقة منظمة وفقاً لمعيار 5S؟","Matches the posted standard","مطابقة للمعلّق","","",2],
+ [5,"Is the area free of pests and contamination risk, with chemicals segregated from food?","هل لا توجد آفات أو مخاطر تلوث، والكيماويات مفصولة عن الأكل؟","Zero signs · chemicals physically separated","صفر علامات · الكيماويات منفصلة فعلياً","P","",2],
+ [5,"Are all products properly sealed and protected — powders, beans, sauces, flavours, food?","هل المنتجات محكمة الإغلاق ومحمية — البودر والبن والصوص والفليفر والأطعمة؟","All sealed after use","كلها مقفولة بعد الاستخدام","","",2],
+ [6,"Is the digital checklist completion rate at or above target?","هل معدل إتمام قوائم التحقق الرقمية عند الهدف أو أعلى؟","95% or above across all six checklists","95% أو أكتر على الست شيك ليستات","P","%",2],
+ [6,"Was checklist accuracy verified by re-measuring 1–2 recorded values?","هل تم التحقق من دقة قوائم التحقق — إعادة قياس 1–2 عينة مقابل السجل؟","Recorded value matches reality","القيمة المسجّلة مطابقة للواقع","","Value",2],
+ [6,"Do all staff hold valid health certificates?","هل الفريق لديه شهادات صحية سارية؟","Valid and on file for every crew member","سارية وموجودة لكل فرد","","",2],
+ [6,"Are all staff in clean uniform with proper appearance?","هل الفريق يرتدي زياً نظيفاً وبمظهر مناسب؟","Full uniform, badge, closed non-slip shoes, hair tied","يونيفورم كامل وبادج وجزمة مقفولة وشعر مربوط","P","",2],
+ [6,"Is the illness reporting procedure followed?","هل يتم اتباع إجراء الإبلاغ عن المرض؟","Procedure known and followed","الإجراء معروف ومتّبع","","",2],
+ [6,"Is the team free of jewellery, perfume and hygiene violations?","هل لا توجد مجوهرات أو عطور أو مخالفات في معايير النظافة؟","Zero violations","صفر مخالفات","","",2],
+ [6,"Do staff demonstrate basic food safety knowledge?","هل الفريق يظهر معرفة أساسية بسلامة الغذاء؟","Can state the standard and the response when it fails","يقدر يقول الـ Standard ويقول يعمل إيه لما ميتحققش","","",2],
+ [6,"Was handwashing observed at the correct frequency?","هل غسل الأيدي بيحصل بالتكرار الصح؟","Every 30 minutes and on every return to the counter","كل 30 دقيقة وكل مرة يرجع فيها للكاونتر","P","",2],
+ [6,"Is the fire extinguisher present, accessible, properly mounted and in date?","هل طفاية الحريق متوفرة ويسهل الوصول إليها ومثبتة بشكل صحيح وسارية؟","Gauge in the green · service tag in date","المؤشر في الأخضر · تاريخ الصيانة سارٍ","","",2]]},
+{id:"f8",code:"08",kind:"audit",who:"am",freq:"visit",name:"Customer Experience Visit",nameAr:"زيارة تجربة العميل",
+ owner:"Area Manager",ownerAr:"مدير المنطقة",win:"Walk the store as a customer would, in order, before identifying yourself",winAr:"لف على الفرع زي ما العميل بيلف، بالترتيب، قبل ما تعرّف نفسك",often:"Structured store visit",oftenAr:"زيارة فرع منظمة",
+ ver:"5 points per question · cashier appearance 2 points · N/A excluded from both numerator and denominator",verAr:"5 درجات لكل سؤال · مظهر الكاشير درجتان · N/A بتتشال من البسط والمقام",
+ note:"Sections 1 to 10 are the customer's journey — do not skip ahead to the counter. Section 11 needs a thermometer and a TDS meter. Section 12 needs three real customers.",noteAr:"الأقسام من 1 لـ 10 هي رحلة العميل — متقفزش للكاونتر. القسم 11 محتاج ترمومتر وجهاز TDS. القسم 12 محتاج تلات عملاء حقيقيين.",
+ att:"I walked the customer journey in order before identifying myself, and recorded what customers actually said.",attAr:"مشيت رحلة العميل بالترتيب قبل ما أعرّف نفسي، وسجّلت اللي العملاء قالوه فعلاً.",
+ secs:[["Store exterior","واجهة الفرع"],["Store entrance","مدخل الفرع"],["Fridge & bakery display","ثلاجة العرض والمخبوزات"],["Menu and ordering area","المنيو ومنطقة الطلب"],["Cashier interaction","التعامل مع الكاشير"],["Pick-up station","محطة الاستلام"],["Beverage and food quality","جودة المشروبات والأكل"],["Condiment station","محطة الإضافات"],["Indoor seating area","منطقة الجلوس الداخلية"],["Bathrooms","الحمامات"],["Counter inspection","فحص الكاونتر"],["Customer exit interviews","مقابلات العملاء عند الخروج"],["Employee","الموظفين"]],
+ items:[
+ [0,"Is the store front clean and well maintained?","هل واجهة المحل نظيفة وفي حالة جيدة؟","No litter, no marks, glass smear-free","مفيش زبالة ولا علامات، الزجاج نضيف","P","",5],
+ [0,"Is the signage visible and in good condition?","هل اللافتة واضحة وفي حالة جيدة؟","Clean, lit, undamaged","نضيفة ومضاءة وسليمة","P","",5],
+ [0,"Is the outdoor seating clean and organised, if applicable?","هل منطقة الجلوس الخارجية نظيفة ومنظمة إن وجدت؟","Furniture in marked positions","الأثاث في أماكنه المعلّمة","N","",5],
+ [1,"Is the entrance area clean and welcoming?","هل منطقة المدخل نظيفة ومرحّبة؟","Clean, clear, nothing blocking the door","نضيفة وفاضية ومفيش حاجة سادة الباب","P","",5],
+ [1,"Do the lighting, music, and smell create a pleasant atmosphere?","هل الإضاءة والموسيقى والرائحة تخلق أجواء مريحة؟","All lights working · music at 50 ±5 of 100 · no off odour","كل الإضاءة شغالة · الموسيقى 50 ±5 من 100 · مفيش ريحة وحشة","","",5],
+ [2,"Do the products look fresh and well presented?","هل المنتجات تبدو طازجة ومقدمة بشكل جيد؟","Fresh appearance, correct presentation","شكل طازج وتقديم صح","P","",5],
+ [2,"Is the display fridge clean and well organised?","هل ثلاجة العرض نظيفة ومنظمة بشكل جيد؟","Clean inside and out · FIFO / FEFO applied","نظيفة من جوه وبره · FIFO / FEFO متطبّق","P","",5],
+ [2,"Are the products properly stocked and visible?","هل المنتجات متوفرة ومرتبة وسهلة الرؤية؟","Full range available and visible","التشكيلة كاملة وظاهرة","","",5],
+ [3,"Is the menu clearly visible and easy to read?","هل المنيو واضح وسهل القراءة؟","Legible, lit, current pricing","واضح ومضاء والأسعار حالية","","",5],
+ [3,"Is the ordering area organised and easy for customers to navigate?","هل منطقة الطلب منظمة وسهلة الحركة للعملاء؟","Clear path, no obstruction","ممر واضح من غير عوائق","","",5],
+ [4,"Does the cashier greet customers with outstanding hospitality?","هل الكاشير يرحّب بالعملاء بأسلوب ضيافة متميزة؟","Greeted within a few seconds, by manner not script","ترحيب في ثواني، بأسلوب مش نص محفوظ","","",5],
+ [4,"Is communication with customers clear and professional?","هل التواصل مع العملاء واضح واحترافي؟","Clear, unhurried, accurate","واضح ومش مستعجل ودقيق","","",5],
+ [4,"Does the cashier have an overall good appearance and abide by the personal hygiene standard?","هل مظهر الكاشير العام جيد ويلتزم بمعايير النظافة الشخصية؟","Full uniform, badge, hair tied, no visible jewellery","يونيفورم كامل وبادج وشعر مربوط ومفيش إكسسوارات ظاهرة","P","",2],
+ [4,"Has the cashier applied proper up-selling and cross-selling to the order?","هل قام الكاشير بتطبيق أساليب البيع الإضافي والمتقاطع بشكل صحيح على الطلب؟","Relevant suggestion, offered once, not pushed","اقتراح مناسب، مرة واحدة، من غير إلحاح","","",5],
+ [5,"Are orders clearly organised and easy to identify?","هل الطلبات منظمة بوضوح وسهلة التمييز؟","Clearly separated, no mixing at peak","مفصولة بوضوح، مفيش خلط في الذروة","","",5],
+ [5,"Are orders called clearly and handed to the correct customer?","هل يتم نداء الطلبات بوضوح وتسليمها للعميل الصحيح؟","Verbal confirmation with the customer","تأكيد شفهي مع العميل","","",5],
+ [5,"Is the customer waiting experience smooth and organised?","هل تجربة انتظار العملاء سلسة ومنظمة؟","Ticket ready in under 4 minutes","التذكرة جاهزة في أقل من 4 دقايق","","Minutes",5],
+ [6,"Does the beverage presentation meet standard?","هل شكل تقديم المشروبات مطابق للمعايير؟","Correct cup, lid, sleeve, fill level","الكوب والغطا والحامل ومستوى التعبئة صح","P","",5],
+ [6,"Does the beverage taste meet the quality standard?","هل طعم القهوة أو الفرابيه مطابق لمعايير الجودة؟","Taste, appearance and smell all correct","الطعم والشكل والريحة كلهم صح","","",5],
+ [6,"Is the food product presentation fully compliant with the approved standard?","هل عرض المنتج الغذائي مطابق بالكامل للمعايير المعتمدة؟","Correct plating and serve temperature","التقديم وحرارة التقديم صح","","",5],
+ [7,"Is the side station clean and organised?","هل الـ Side Station نظيفة ومنظمة؟","Matches the posted 5S standard","مطابقة لستاندرد الـ 5S المعلّق","P","",5],
+ [7,"Are condiments and accessories clean, available and properly stocked?","هل الإضافات والمستلزمات نظيفة ومتوفرة ومعبأة بشكل صحيح؟","Stocked to last the shift","متوفرة تكفي الشيفت","","",5],
+ [8,"Are the tables and seating clean and organised?","هل الطاولات ومناطق الجلوس نظيفة ومنظمة؟","Cleared and wiped between customers","بتتفضّى وتتمسح بين العملاء","P","",5],
+ [8,"Is the seating area comfortable and well maintained?","هل منطقة الجلوس مريحة ومحافظ عليها من ناحية الصيانة؟","No damage, nothing needing repair or repainting","مفيش تلف ولا حاجة محتاجة تصليح أو دهان","","",5],
+ [8,"Is the floor clean and dry?","هل الأرضية نظيفة وجافة؟","Clean and dry, including edges","نظيفة وجافة، بما فيها الحواف","P","",5],
+ [8,"Is the WiFi working properly?","هل شبكة الواي فاي تعمل بشكل جيد؟","Connects and holds","بتتوصّل وبتفضل شغالة","","",5],
+ [9,"Is the bathroom clean and well maintained?","هل الحمام نظيف ومحافظ عليه بشكل جيد؟","Toilet, floor and sink free of soiling · bin below ¾ full","التواليت والأرضية والحوض نضاف · السلة أقل من ¾","P","",5],
+ [9,"Are soap, tissue, and facilities available and functioning?","هل الصابون والمناديل والمرافق متوفرة وتعمل بشكل جيد؟","Soap dispensing · tissue with a spare · extractor running","الصابون بينزّل · مناديل ومعاها احتياطي · الشفاط شغال","","",5],
+ [10,"Are all fridge temperatures within range?","هل جميع درجات حرارة الثلاجة ضمن النطاق؟","1–5°C · all 5 fridges","1–5°C · الخمس تلاجات","P","°C",5],
+ [10,"Is the freezer temperature within range?","هل درجة حرارة الفريزر ضمن النطاق؟","−18 to −12°C","−18 لـ −12°C","P","°C",5],
+ [10,"Are 2–3 products from the display fridge within range?","هل يوجد 2–3 منتجات من ثلاجة العرض ضمن النطاق؟","1–5°C — probe the product, not the air","1–5°C — قيس المنتج مش الهوا","P","°C",5],
+ [10,"Is the counter and are all tools clean and arranged?","هل سطح الكاونتر وجميع الأدوات نظيفة ومرتبة؟","Matches the posted 5S standard","مطابق لستاندرد الـ 5S المعلّق","P","",5],
+ [10,"Are there no food safety risks?","هل لا توجد أي مخاطر تتعلق بسلامة الغذاء؟","Zero risks observed","صفر مخاطر ملاحظة","","",5],
+ [10,"Do all crew members abide by the personal hygiene standard?","هل جميع أفراد الطاقم يلتزمون بمعيار النظافة الشخصية؟","Gloves, handwashing every 30 minutes and on every return to the counter","قفازات وغسل أيدي كل 30 دقيقة وكل مرة يرجع فيها للكاونتر","P","",5],
+ [10,"Is the TDS reading within the standard range, after the filter and the coffee machine?","هل قراءة الـ TDS ضمن النطاق القياسي بعد الفلتر وماكينة القهوة؟","75–180 ppm","75–180 ppm","","ppm",5],
+ [11,"Customer 1 — how would you rate your overall experience today?","العميل 1 — كيف تقيّم تجربتك العامة اليوم؟","Record the rating and the words used","سجّل التقييم والكلام اللي اتقال","","Rating + words",5],
+ [11,"Customer 1 — what did you like most, and what could have been better?","العميل 1 — ما أكثر شيء أعجبك؟ وما الذي كان يمكن تحسينه؟","Record both halves","سجّل النصين","","Verbatim",5],
+ [11,"Customer 1 — is there anything we can improve for your next visit?","العميل 1 — هل هناك أي شيء يمكننا تحسينه لزيارتك القادمة؟","Record verbatim","سجّل بالنص","","Verbatim",5],
+ [11,"Customer 2 — how would you rate your overall experience today?","العميل 2 — كيف تقيّم تجربتك العامة اليوم؟","Record the rating and the words used","سجّل التقييم والكلام اللي اتقال","","Rating + words",5],
+ [11,"Customer 2 — what did you like most, and what could have been better?","العميل 2 — ما أكثر شيء أعجبك؟ وما الذي كان يمكن تحسينه؟","Record both halves","سجّل النصين","","Verbatim",5],
+ [11,"Customer 2 — is there anything we can improve for your next visit?","العميل 2 — هل هناك أي شيء يمكننا تحسينه لزيارتك القادمة؟","Record verbatim","سجّل بالنص","","Verbatim",5],
+ [11,"Customer 3 — how would you rate your overall experience today?","العميل 3 — كيف تقيّم تجربتك العامة اليوم؟","Record the rating and the words used","سجّل التقييم والكلام اللي اتقال","","Rating + words",5],
+ [11,"Customer 3 — what did you like most, and what could have been better?","العميل 3 — ما أكثر شيء أعجبك؟ وما الذي كان يمكن تحسينه؟","Record both halves","سجّل النصين","","Verbatim",5],
+ [11,"Customer 3 — is there anything we can improve for your next visit?","العميل 3 — هل هناك أي شيء يمكننا تحسينه لزيارتك القادمة؟","Record verbatim","سجّل بالنص","","Verbatim",5],
+ [12,"Do crew members demonstrate strong knowledge of the daily briefing and the JI standards?","هل يُظهر أفراد الفريق معرفة قوية بالإيجاز اليومي ومعايير تعليمات العمل؟","Can name today's 1–2 priorities and their own station standard","يقدر يقول أولوية أو اتنين النهاردة وستاندرد محطته","","",5]]}
+];
+
+/* Module 1 & 2 assessments — question, question AR, options, options AR, correct index, why (from the answer keys) */
+const MODULES=[
+{id:"m1",title:"Module 1 · Intro to LSW & Leadership Portraits",titleAr:"الموديول 1 · مقدمة عن الـ LSW والـ Leadership Portraits",mins:20,qs:[
+["Cilantro plans to grow from around 70 stores to 1,000 in five years. Roughly how many new leaders does that need?","سيلانترو بتخطط تكبر من حوالي 70 فرع لـ 1,000 فرع في 5 سنين. ده محتاج تقريباً كام قائد جديد؟",["About 400","About 1,000","About 3,800","About 10,000"],["حوالي 400","حوالي 1,000","حوالي 3,800","حوالي 10,000"],2,"1,000 stores need about 4,000 leaders. There are around 200 today, so about 3,800 have to be grown from inside."],
+["Why can Cilantro not reach 1,000 stores the way it reached 70?","ليه سيلانترو مش هتقدر توصل لـ 1,000 فرع بنفس الطريقة اللي وصلت بيها لـ 70؟",["Because personal effort cannot be copied","Because the menu is too small","Because there is not enough property","Because competitors are stronger"],["لأن المجهود الشخصي مش بيتنسخ","لأن المنيو صغير","لأن مفيش أماكن كفاية","لأن المنافسين أقوى"],0,"A store performs today because of who runs it. A manager who holds it together by presence cannot hand that to anyone."],
+["Today's CPMO is 3,200. What is the target?","الـ CPMO النهاردة 3,200. الهدف كام؟",["3,000","2,500","500","1,500"],["3,000","2,500","500","1,500"],3,"3,200 against a 1,500 target — more than double where it needs to be."],
+["Annual crew turnover is 65% against a 30% target. What does the module call turnover?","معدل ترك العمل السنوي 65% مقابل هدف 30%. الموديول بيسمّي ترك العمل إيه؟",["An HR metric","A leadership metric","A salary problem","A seasonal effect"],["مؤشر موارد بشرية","مؤشر قيادي","مشكلة رواتب","أثر موسمي"],1,"Turnover is a leadership metric. People leave leaders before they leave companies."],
+["The module says the gap Cilantro has is not a capability gap. What is it?","الموديول بيقول إن الفجوة اللي عند سيلانترو مش فجوة قدرة. أمال فجوة إيه؟",["A consistency gap","A budget gap","An equipment gap","A marketing gap"],["فجوة اتساق","فجوة ميزانية","فجوة معدات","فجوة تسويق"],0,"Every store can make every item correctly. The problem is not doing it the same way every time."],
+["What is Leader Standard Work?","إيه هو الـ Leader Standard Work؟",["A report the Area Manager files monthly","The store's cleaning schedule","A list of rules for the crew","The defined, repeatable work every leader does, regardless of who they are"],["تقرير مدير المنطقة بيرفعه كل شهر","جدول نضافة الفرع","لستة قواعد للكرو","الشغل المحدد والمتكرر اللي كل قائد بيعمله، مهما كان هو مين"],3,"Crew have SOPs, stations have execution standards, recipes have specifications. Leadership had nothing until now."],
+["A Shift Leader says this is just surveillance. What is the correct answer?","قائد شيفت بيقول «ده مجرد مراقبة». الإجابة الصح إيه؟",["It is surveillance, but necessary","It is clarity about what your job actually is, and it defines what you stop doing","Only the Store Manager is monitored","It only applies during audits"],["أيوة مراقبة، بس ضرورية","ده وضوح لشغلانتك فعلاً، وبيحدد إيه اللي هتبطّل تعمله","مدير الفرع بس اللي بيتراقب","بيطبّق وقت التدقيق بس"],1,"You will be held to a standard, and you will also be given one — which is the new part."],
+["What do the five letters of STPLI stand for?","الخمس حروف في STPLI معناها إيه؟",["Standard, Target, Process, Leadership, Improvement","Safety, Training, People, Leadership, Individual","Standard, Training, Process, Leadership, Individual","Service, Team, Product, Learning, Impact"],["Standard, Target, Process, Leadership, Improvement","Safety, Training, People, Leadership, Individual","Standard, Training, Process, Leadership, Individual","Service, Team, Product, Learning, Impact"],2,"Standard, Training, Process, Leadership, Individual — the single framework, used from the executive team to the floor."],
+["Of the five STPLI elements, how many are the organisation's responsibility rather than the individual's?","من الخمس عناصر في STPLI، كام واحد مسؤولية الشركة مش الفرد؟",["One","Two","All five","Four"],["واحد","اتنين","الخمسة","أربعة"],3,"Four of the five belong to the organisation. Only the fifth, the Individual, belongs to the person doing the work."],
+["Why is the Individual examined last?","ليه الفرد بيتفحص آخر واحد؟",["Because it removes every excuse before the conversation starts","To be kind to the person","Because individuals rarely make mistakes","Because HR requires it"],["لأنه بيشيل كل الأعذار قبل ما الكلام يبدأ","عشان نكون لطاف مع الشخص","لأن الأفراد نادراً بيغلطوا","لأن الموارد البشرية بتطلب كده"],0,"Putting the person last is not softness. If the first four were real and it still went wrong, the conversation is one nobody can wriggle out of."],
+["What is a checklist?","إيه هي الشيك ليست؟",["A to-do list for the shift","A record of execution","A reminder for the crew","A report for head office"],["لستة مهام للشيفت","سجل للتنفيذ","تذكير للكرو","تقرير للإدارة"],1,"A record of what was found, not a list of intentions. A to-do list can be ticked from memory; a record cannot."],
+["A Job Instruction (JI) is written in three columns. Which three?","الـ Job Instruction مكتوب في تلات أعمدة. أنهي تلاتة؟",["Who / When / Where","Start / Stop / Keep","What / How / Why","Plan / Do / Check"],["مين / امتى / فين","ابدأ / بطّل / حافظ","إيه / إزاي / ليه","خطّط / نفّذ / راجع"],2,"The Why column exists because a step whose purpose is not understood is the first one dropped under pressure."],
+["At the Leading Others passage, when are you succeeding?","في مرحلة قيادة الآخرين، امتى تكون ناجح؟",["When the team executes without you stepping in","When you personally execute to standard","When you are the busiest person on the floor","When you personally serve the most customers"],["لما الفريق ينفّذ من غير ما تتدخّل","لما تنفّذ انت شخصياً حسب الـ Standard","لما تكون أكتر واحد مشغول على الأرض","لما تخدم أكبر عدد عملاء بنفسك"],0,"At each passage, success moves one person further from your own hands. That is the design, not a flaw in it."],
+["Which passage does the Shift Leader sit in?","قائد الشيفت في أنهي مرحلة؟",["Leading Self","Leading a Function","Leading Leaders","Leading Others"],["قيادة النفس","قيادة الوظيفة","قيادة القادة","قيادة الآخرين"],3,"Shift Leader, Assistant Store Manager and Store Manager all sit in Leading Others. They are still three different jobs."],
+["Shift Leader, ASM and Store Manager share one passage. What separates them?","قائد الشيفت ومساعد المدير ومدير الفرع في نفس المرحلة. إيه اللي بيفرّق بينهم؟",["Salary and job title","How many hours they work","Scope and horizon — what you own and how far ahead you look","Which stations they can operate"],["الراتب والمسمّى","عدد ساعات الشغل","النطاق والأفق — بتمتلك إيه وبتبص لقدّام قد إيه","أنهي محطات يقدروا يشتغلوا عليها"],2,"The Shift Leader owns the shift; the ASM owns execution reliability; the Store Manager owns the store over weeks and months."],
+["Which of the three things that must change is hardest, and decides whether the transition completes?","أنهي واحدة من التلات حاجات اللي لازم تتغيّر هي الأصعب، واللي بتحدد هل الانتقال هيكتمل؟",["Skills","Work values","Time application","Job title"],["المهارات","القيم","استخدام الوقت","المسمّى الوظيفي"],1,"Work values are hardest because they are invisible and nobody argues with them out loud. Train only skills and the transition does not happen."],
+["For a Shift Leader, the work-values shift is from my value comes from being the best operator on the floor to what?","لقائد الشيفت، تغيير القيم من «قيمتي إني أحسن واحد بينفّذ على الأرض» لإيه؟",["My value comes from how many hours I work","My value comes from how much the store sells","My value comes from how fast I make drinks","My value comes from how well my crew executes without me"],["قيمتي من عدد ساعات شغلي","قيمتي من مبيعات الفرع","قيمتي من سرعتي في عمل المشروبات","قيمتي من إن طاقمي ينفّذ كويس من غيري"],3,"This is the sentence the whole Shift Leader Portrait follows from, and for most people it names the hardest part of the job."],
+["A Leadership Portrait defines a role in two halves. What are they?","الـ Leadership Portrait بيعرّف الدور على نصّين. إيه هما؟",["The Jobs to Be Done, and the Transition Triad","Salary band and reporting line","Strengths and weaknesses","Daily tasks and weekly tasks"],["المهام الأساسية، والـ Transition Triad","الدرجة المالية وخط الإبلاغ","نقاط القوة والضعف","المهام اليومية والأسبوعية"],0,"The output half is what you are assessed against. The input half is what your development plan works on."],
+["What is the trap waiting for a Shift Leader?","إيه الفخ اللي مستني قائد الشيفت؟",["Spending too long on paperwork","Talking to customers too much","Stepping into the station to fix the gap yourself","Arriving late for the shift"],["قضاء وقت طويل في الورق","الكلام كتير مع العملاء","إنك تدخل المحطة تصلّح الفجوة بنفسك","التأخير عن الشيفت"],2,"Fastest fix now, no crew capability later. Every level's trap is the same shape: doing the job one level down."],
+["According to the module, what does success look like for you?","حسب الموديول، النجاح شكله إيه بالنسبة لك؟",["You personally handle every problem","Your shift runs well on a day you are not there","You are the fastest operator in the store","You never need to escalate anything"],["انت شخصياً بتحل كل مشكلة","شيفتك بيمشي كويس في يوم انت مش موجود فيه","انت أسرع واحد بينفّذ في الفرع","عمرك ما بتحتاج تصعّد أي حاجة"],1,"Because the crew is capable, not because you were there. Doing this job well means doing less of the work yourself."]]},
+{id:"m2",title:"Module 2 · Standards & CCPs",titleAr:"الموديول 2 · الـ Standards والـ CCPs",mins:20,qs:[
+["Beverage quality — hot, cold and frappe added together — is what share of all customer complaints?","جودة المشروبات — السخن والبارد والفرابيه مع بعض — بتمثّل كام في المية من كل شكاوى العملاء؟",["17%","27%","42%","69%"],["17%","27%","42%","69%"],2,"Hot 10% + cold 17% + frappe 15% = 42%. Spread across three lines, so it is easy to miss — but it is our largest problem by a distance."],
+["Every Cilantro standard is written in three parts. Which three?","كل Standard في سيلانترو مكتوب في تلات أجزاء. أنهي تلاتة؟",["Parameter · Standard · If not met","Owner · Frequency · Record","What · How · Why","Target · Actual · Gap"],["الـ Parameter · الـ Standard · لو مش متحقق","المسؤول · التكرار · السجل","إيه · إزاي · ليه","الهدف · الفعلي · الفجوة"],0,"What is measured, the exact acceptable range, and what you do about it. Most standards stop after the first two."],
+["The module says a parameter with a range but no response is…","الموديول بيقول إن الـ Parameter اللي ليه رينج بس مالوش رد فعل يبقى…",["A standard","A wish","A control point","A checklist item"],["Standard","أمنية","نقطة تحكّم","بند في الشيك ليست"],1,"Without the third column the crew invents an answer — and every crew member invents a different one. That is where inconsistency comes from."],
+["Which of these is NOT one of the three tests for a control point?","أنهي واحدة من دول مش من التلات اختبارات بتاعة نقطة التحكّم (CCP)؟",["It changes the product","It varies unless we control it","It is the last place to catch it","It can be recorded on a checklist"],["بتغيّر المنتج","بتتغيّر لو ماتحكّمناش فيها","دي آخر مكان نلحقها فيه","ممكن تتسجّل في الشيك ليست"],3,"The three tests are: changes the product · varies unless controlled · last place to catch it. Two CCPs cannot be recorded at all."],
+["Why is the standard shelf layout in the storage room not a control point?","ليه ترتيب الرفوف في المخزن مش نقطة تحكّم؟",["It never varies","It does not change what ends up in the cup or the bag","It is only checked weekly","The Store Manager owns it"],["عمره ما بيتغيّر","مش بيغيّر اللي بيوصل في الكوباية أو الشنطة","بيتشيّك مرة في الأسبوع بس","مدير الفرع هو المسؤول عنه"],1,"It fails the first test — it does not reach the product. It is 5S discipline: it matters, but it is a standard, not a CCP."],
+["Why is the four-minute promise not a control point?","ليه وعد الأربع دقايق مش نقطة تحكّم؟",["It is not measured","Only the Area Manager tracks it","It is the sum of five stations, not one point one person can control","Customers do not notice it"],["مش بيتقاس","مدير المنطقة بس اللي بيتابعه","ده مجموع خمس محطات، مش نقطة واحدة يقدر شخص واحد يتحكّم فيها","العملاء مش بياخدوا بالهم منه"],2,"It passes tests 2 and 3 but fails test 1. It is the visible result of the five stations working — which is why the Shift Leader owns it."],
+["Which two control points can only be verified by watching?","أنهي نقطتين تحكّم مانقدرش نتأكد منهم غير بالمراقبة؟",["Receiving and Storage","Calibration and Water Quality","Cleaning and Dispatching","Product Prep and Dispatching"],["الاستلام والتخزين","المعايرة وجودة المياه","النضافة والتسليم","تحضير المنتج والتسليم"],3,"Five CCPs produce a number. Product Prep and Dispatching produce nothing you can log — they exist only while a leader is watching."],
+["Dispatching — missing, wrong and spilled orders — is what share of all complaints?","التسليم — الطلبات الناقصة والغلط واللي اندلقت — بيمثّل كام في المية من كل الشكاوى؟",["27%","12%","7%","42%"],["27%","12%","7%","42%"],0,"Missing & wrong 20% + spillage 7% = 27%. It needs no equipment and no budget — it is pure behaviour at the counter."],
+["1:10pm, eleven orders deep. Shots have run at 40 seconds all morning, the food-station fridge reads 8°C, and a courier order has sat sealed for six minutes. What do you deal with first?","الساعة 1:10 الضهر وعندك 11 أوردر. الشوتس بقالها الصبح كله بتطلع في 40 ثانية، وتلاجة محطة الأكل بتقرا 8 درجات، وأوردر ديليفري مقفول ومستني بقاله 6 دقايق. تبدأ بإيه؟",["The shots","The courier order","The fridge","All three at the same time"],["الشوتس","أوردر الديليفري","التلاجة","التلاتة في نفس الوقت"],2,"The fridge is the only food-safety item: discard affected product, move stock, ticket, complete the failure block, inform the Area Manager. Everything else waits."],
+["What is the extraction standard for a double shot?","إيه الـ Standard بتاع استخلاص الدبل شوت؟",["15g ± 0.5g → 50–60ml in 25–30 seconds","22.5g ± 0.5g → 75–90ml in 50–60 seconds","18g → 36ml in 20 seconds","15g → 30ml in 40 seconds"],["15 جرام ± 0.5 ← 50–60 مل في 25–30 ثانية","22.5 جرام ± 0.5 ← 75–90 مل في 50–60 ثانية","18 جرام ← 36 مل في 20 ثانية","15 جرام ← 30 مل في 40 ثانية"],0,"Double: 15g ± 0.5g in, 50–60ml out, in 25–30 seconds. Option B is the triple. The Shot Log holds it — twice a shift."],
+["What is the water TDS standard, and how often is it taken?","إيه الـ Standard بتاع الـ TDS في المياه، وبيتقاس كل قد إيه؟",["0–50 ppm, daily","75–180 ppm, weekly on Saturday","200–300 ppm, monthly","75–180 ppm, at every opening"],["0–50 ppm، كل يوم","75–180 ppm، أسبوعياً يوم السبت","200–300 ppm، كل شهر","75–180 ppm، في كل فتح"],1,"75–180 ppm at all three filtered points, weekly on Saturday. TDS lives only in the Weekly checklist."],
+["At receiving, what temperature must chilled products arrive at?","في الاستلام، المنتجات المبرّدة لازم توصل على درجة حرارة كام؟",["1–5°C","5–8°C","0–10°C","−18 to −12°C"],["1–5 درجة","5–8 درجة","0–10 درجة","من −18 لـ −12 درجة"],0,"Chilled 1–5°C, frozen −18 to −12°C. Receiving is the only CCP where the right answer is sometimes to refuse the delivery."],
+["Why don't we just add Tamping performed to standard to the checklist?","ليه مانضيفش «الـ Tamping متعمل حسب الـ Standard» على الشيك ليست وخلاص؟",["The checklist would get too long","It would be ticked by the person who might be doing it wrong","Wooqer cannot hold more items","The Store Manager already checks it"],["الشيك ليست هتبقى طويلة أوي","هيعلّم عليه نفس الشخص اللي ممكن يكون بيعمله غلط","Wooqer مايستحملش بنود أكتر","مدير الفرع بيشيّك عليه أصلاً"],1,"Self-attestation is not verification. A ticked box gives a false sense of control — worse than leaving it off, because now nobody is watching."],
+["Every Validation JI gives the same instruction. What is it?","كل الـ Validation JIs بتقول نفس التعليمات. إيه هي؟",["Review the log at close","Ask the crew how it went","Stand at the station and watch one complete cycle","Take a photo at the end of the shift"],["راجع السجل وقت القفل","اسأل الكرو الدنيا ماشية إزاي","اقف في المحطة واتفرّج على دورة كاملة","صوّر في آخر الشيفت"],2,"Go to the station, stay there, watch one complete thing happen from beginning to end. You cannot do it from the office, and you cannot do it afterwards."],
+["What is the Shift Handover checklist actually for?","شيك ليست تسليم الشيفت معمولة لإيه بالظبط؟",["A shorter second opening checklist","Recording the shift's sales","Assigning cleaning tasks","Verifying what changed or drifted since the last check, and transferring ownership"],["شيك ليست فتح تانية بس أقصر","تسجيل مبيعات الشيفت","توزيع مهام النضافة","التأكد من اللي اتغيّر أو اتحرّك من آخر مرة، ونقل المسؤولية"],3,"It is not a second Opening. It verifies drift, transfers ownership and records every open issue the incoming Shift Leader accepts."],
+["How many new logs did the seven control points add to a Shift Leader's day?","السبع نقاط تحكّم زوّدوا كام سجل جديد على يوم قائد الشيفت؟",["Zero","Eight","Seven","One per station"],["صفر","تمانية","سبعة","واحد لكل محطة"],0,"Eight separate CCP logs became zero. Every reading already sits inside the checklists Shift Leaders fill in every day."],
+["A fridge ran at 9°C for three days while the checklist was submitted complete and on time. What failed?","تلاجة فضلت على 9 درجات تلات أيام، والشيك ليست بتتسلّم كاملة وفي ميعادها. إيه اللي فشل؟",["The standard","The training","The routine","The number written down did not match the fridge"],["الـ Standard","التدريب","الروتين","الرقم اللي اتكتب ماكانش هو رقم التلاجة"],3,"Standard, training and process all held. The record was not true — most often written from memory at the end of a shift, not a lie."],
+["Of the six checklist-integrity parameters, which one cannot be checked by looking at the document?","من الست معايير بتاعة سلامة الشيك ليست، أنهي واحد مانقدرش نتأكد منه بمجرد ما نبص على الورقة؟",["Completion","Timeliness","Accuracy","Evidence"],["الاكتمال","التوقيت","الدقة","الإثبات"],2,"Accuracy needs someone to go and measure the same thing. The other five can all be true while the store is still out of standard."],
+["What does the Store Manager do every week to guarantee checklist integrity?","مدير الفرع بيعمل إيه كل أسبوع عشان يضمن إن الشيك ليست صادقة؟",["Re-signs every checklist","Physically re-measures one recorded value — a different item each time","Audits every checklist line by line","Sends them to the Area Manager"],["يمضي على كل الشيك ليستات تاني","يقيس بنفسه قيمة واحدة متسجّلة — بند مختلف كل مرة","يراجع كل شيك ليست بند بند","يبعتها لمدير المنطقة"],1,"One recorded value, physically re-measured, once a week. It is the only check that can catch a false record."],
+["A reading comes back out of range. Which of the three actions do most people forget?","قراية طلعت برّه الرينج. أنهي واحدة من التلات خطوات أغلب الناس بتنساها؟",["Fix the equipment","Raise a maintenance ticket","Recalibrate","Decide the product — serve, hold or discard"],["تصليح المعدة","فتح تيكت صيانة","إعادة المعايرة","القرار على المنتج — نقدّمه ولا نوقفه ولا نرميه"],3,"A maintenance ticket does not un-serve a drink. Fix the equipment, decide the product, escalate if it recurs — every response carries all three."]]}
+];
+
+/* ---------- Arabic UI dictionary (English text is the key) ---------- */
+const AR={
+"Cilantro":"سيلانترو","Store Ops":"عمليات الفروع","Dashboard":"لوحة التحكم","Checklists":"الشيك ليستات","Audits":"زيارات التدقيق","Escalations":"التصعيدات","Actions":"الإجراءات التصحيحية","Issues":"البلاغات","Training":"التدريب","Announcements":"الإعلانات","Reports":"التقارير","Form Builder":"منشئ النماذج","Settings":"الإعدادات","Fill in form":"تعبئة النموذج","Submission":"تفاصيل الإرسال","Assessment":"التقييم","Store":"الفرع","Stores":"الفروع","Signed in as":"تسجيل الدخول باسم",
+"Ops Excellence (admin)":"التميّز التشغيلي (أدمن)","Head office (view only)":"الإدارة (عرض فقط)","Area Manager":"مدير المنطقة","Store Manager":"مدير الفرع","Assistant Store Manager":"مساعد مدير الفرع","Shift Leader":"قائد الشيفت","Focus stores":"فروع التركيز",
+"Today's records":"سجلات النهاردة","done of required":"اتعمل من المطلوب","Completion, last 7 days":"الإتمام، آخر 7 أيام","target 95%":"الهدف 95%","Compliance, last 7 days":"الالتزام، آخر 7 أيام","Yes rate on submitted forms":"نسبة «نعم» في النماذج المرسلة","CCP fails, last 7 days":"فشل نقاط التحكّم، آخر 7 أيام","food-safety escalations":"تصعيدات سلامة غذاء","Open actions":"إجراءات مفتوحة","{n} overdue":"{n} متأخرة","Training pass rate":"نسبة النجاح في التدريب","assessments passed":"تقييمات ناجحة",
+"Stores behind today":"فروع متأخرة اليوم","{n} stores":"{n} فرع","{n} of {m} records missing":"{n} من {m} سجلات ناقصة","All stores are on track today 🎉":"كل الفروع ملتزمة اليوم 🎉","View all":"عرض الكل","Food-safety escalations":"تصعيدات سلامة الغذاء","No CCP failures in the last 7 days 🎉":"مفيش فشل في نقاط التحكّم آخر 7 أيام 🎉","Acknowledge":"تأكيد الاستلام","Acknowledged":"تم التأكيد","Store leaderboard":"ترتيب الفروع","Area":"المنطقة","Speed oven":"فرن سريع","Today":"اليوم","Completion 7d":"الإتمام 7 أيام","Compliance 7d":"الالتزام 7 أيام","CCP fails 7d":"فشل CCP 7 أيام","Last WCO":"آخر WCO","Last CX":"آخر CX",
+"Due now":"المطلوب الآن","Recent submissions":"آخر الإرسالات","No submissions yet":"لا توجد إرسالات بعد","Start":"ابدأ","Done":"تم","Due":"مطلوب","Start any time":"ابدأ في أي وقت","{n} this week":"{n} الأسبوع ده","Not due":"غير مطلوب","Last: {d}":"آخر مرة: {d}","Never":"أبداً",
+"Owner":"المالك","Window":"التوقيت","Frequency":"التكرار","Verified by":"بيتأكد منها","Scoring":"التقييم","Mark Yes only if the full condition in the question is met. Not mostly. Not usually. Met. Any No also needs a photo.":"حط «نعم» بس لو الشرط كامل اتحقق. مش غالباً. مش عادةً. اتحقق. أي «لأ» محتاجة صورة كمان.",
+"Yes":"نعم","No":"لأ","N/A":"N/A","Photo":"صورة","Photo required":"صورة مطلوبة","Speed-oven item — N/A at this store":"بند الفرن السريع — N/A في الفرع ده","Failure escalation":"تصعيد الفشل","Findings and actions":"الملاحظات والإجراءات","Action taken":"اتعمل إيه","Action agreed with the Store Manager, and by when":"الإجراء المتفق عليه مع مدير الفرع، وامتى","Who was informed":"مين اتبلّغ","Date of the re-check":"تاريخ إعادة الفحص","Quality":"الجودة","Maintenance":"الصيانة","Supply chain":"سلسلة الإمداد","Finance":"المالية",
+"A CCP item failed. The Area Manager is informed automatically and must be told the same day.":"بند نقطة تحكّم فشل. مدير المنطقة اتبلّغ تلقائياً ولازم يتبلّغ في نفس اليوم.","Outgoing Shift Leader":"قائد الشيفت الخارج","Sign-off":"التوقيع","Create a corrective action for every item marked No":"إنشاء إجراء تصحيحي لكل بند «لأ»","Notes (optional)":"ملاحظات (اختياري)","Submit":"إرسال","Cancel":"إلغاء","Form not found":"النموذج غير موجود","You can't fill this form in your role.":"مينفعش تملا النموذج ده بدورك.",
+"Answer every item ({n} left)":"جاوب على كل البنود (فاضل {n})","Photo needed for: {i}":"صورة مطلوبة لـ: {i}","Describe the action taken":"اكتب اتعمل إيه","Tick the sign-off statement":"علّم على إقرار التوقيع","Name the outgoing Shift Leader":"اكتب اسم قائد الشيفت الخارج",
+"Submitted: {s}%":"تم الإرسال: {s}%"," · {n} corrective action(s) created":" · اتعمل {n} إجراء تصحيحي"," · escalated to the Area Manager":" · اتصعّد لمدير المنطقة","Score":"الدرجة","By":"بواسطة","Date":"التاريخ","Form":"النموذج","Failed":"فشل","Reading":"القراية","Back":"رجوع","Not found":"غير موجود","{n} failed · {c} CCP":"{n} فشل · {c} CCP","Escalated to":"اتصعّد لـ","Signed":"موقّع",
+"Assign an action":"إسناد إجراء","Title":"العنوان","Due date":"تاريخ الاستحقاق","Priority":"الأولوية","medium":"متوسطة","high":"عالية","low":"منخفضة","Details":"التفاصيل","Assign":"إسناد","open":"مفتوحة","in_progress":"قيد التنفيذ","done":"منجزة","all":"الكل","resolved":"تم الحل","due":"الاستحقاق","(overdue)":"(متأخرة)","from":"من","Mark done":"تم الإنجاز","Reopen":"إعادة فتح","Comment":"تعليق","Nothing here 🎉":"مفيش حاجة هنا 🎉","Fix:":"إصلاح:","From {f}":"من {f}","All stores":"كل الفروع",
+"Report an issue":"الإبلاغ عن مشكلة","What's wrong?":"ما المشكلة؟","e.g. Steam wand leaking":"مثال: تسريب من ذراع البخار","Category":"الفئة","Equipment":"المعدات","Supplies":"المستلزمات","Customer":"العملاء","IT / POS":"الأنظمة / نقاط البيع","Other":"أخرى","Submit issue":"إرسال البلاغ","Issue":"البلاغ","Status":"الحالة","Reported":"تاريخ البلاغ",
+"Pass 16–20 · Partial 12–15 · Re-sit under 12":"نجاح 16–20 · جزئي 12–15 · إعادة أقل من 12","Pass":"نجاح","Partial":"جزئي","Re-sit":"إعادة","Not started":"لم يبدأ","Take assessment":"ابدأ التقييم","Retake":"إعادة","{n} questions · {m} min":"{n} سؤال · {m} دقيقة","Team assessment results":"نتايج تقييم الفريق","Team member":"عضو الفريق","Submit answers":"إرسال الإجابات","Your score: {s}/{t}":"درجتك: {s}/{t}","Why":"ليه",
+"Post an announcement":"نشر إعلان","Audience":"الجمهور","Message":"الرسالة","Post":"نشر","✓ You acknowledged this":"✓ أكدت قراءة هذا","I've read this":"قرأت هذا","Read by {a} of {b}":"قرأه {a} من {b}","No announcements":"لا توجد إعلانات",
+"Daily record completion, last 14 days":"إتمام السجلات اليومية، آخر 14 يومًا","All 4 daily records":"الـ 4 سجلات اليومية","3 of 4":"3 من 4","2 or fewer":"2 أو أقل","None":"ولا واحد","Most-failed items (14 days)":"أكثر البنود فشلاً (14 يومًا)","Average score by form (14 days)":"متوسط الدرجة لكل نموذج (14 يومًا)","Export submissions (CSV)":"تصدير الإرسالات (CSV)","No failures 🎉":"مفيش فشل 🎉",
+"Create a form":"إنشاء نموذج","Form name":"اسم النموذج","Form name (Arabic)":"اسم النموذج (عربي)","Type":"النوع","Checklist":"شيك ليست","Audit":"تدقيق","daily":"يومي","weekly":"أسبوعي","event":"عند الحدث","visit":"زيارة","Who fills it":"مين بيملاه","Store team":"فريق الفرع","Items":"البنود","Section":"القسم","Question":"السؤال","Question (Arabic)":"السؤال (عربي)","Standard":"المعيار","Reading to record":"القراية المطلوبة","Points":"الدرجات","+ Add item":"+ إضافة بند","Save form":"حفظ النموذج","Built-in forms":"النماذج الأساسية","Custom forms":"نماذج مخصصة","Delete":"حذف","Add at least one item":"أضف بند واحد على الأقل","Form saved":"تم حفظ النموذج","Delete this form? Its submissions will be removed too.":"حذف النموذج ده؟ الإرسالات بتاعته هتتمسح كمان.","Form deleted":"تم حذف النموذج",
+"About this prototype":"عن هذا النموذج الأولي","Brand name":"اسم العلامة","Brand colour":"لون العلامة","Logo":"الشعار","Upload logo":"رفع الشعار","Remove logo":"إزالة الشعار","Save branding":"حفظ الهوية","Default":"الافتراضي","Branding":"الهوية","Data":"البيانات","Export JSON backup":"تصدير نسخة احتياطية JSON","Reset demo data":"إعادة البيانات التجريبية","Reset all data to the demo set?":"إعادة كل البيانات للبيانات التجريبية؟","Demo data restored":"تمت استعادة البيانات التجريبية","Has speed oven":"لديه فرن سريع","Oven proposed":"فرن مقترح","No oven":"بدون فرن","Proposed":"مقترح","Speed-oven status":"حالة الفرن السريع","Store updated":"تم تحديث الفرع","Search stores":"ابحث عن فرع","Focus":"تركيز","New branch name":"اسم الفرع الجديد","Add branch":"إضافة فرع","Branch added":"تمت إضافة الفرع",
+"You don't have access to this page.":"ليس لديك صلاحية لهذه الصفحة.","Storage is full. Export a backup and reset, or use fewer photos.":"مساحة التخزين ممتلئة. صدّر نسخة احتياطية وأعد الضبط، أو قلّل الصور.","Now viewing as {u}":"تعرض الآن باسم {u}","Action assigned":"تم إسناد الإجراء","Action updated":"تم تحديث الإجراء","Add a comment":"أضف تعليقًا","Comment added":"تمت إضافة التعليق","Issue reported":"تم إرسال البلاغ","Issue updated":"تم تحديث البلاغ","Announcement posted":"تم نشر الإعلان","Branding saved":"تم حفظ الهوية","Couldn't read that image":"تعذّرت قراءة الصورة",
+"Open items":"البنود المفتوحة","No open items":"لا توجد بنود مفتوحة","Rank by transactions":"الترتيب حسب المعاملات","Unacknowledged":"لم يتم التأكيد","No escalations to review 🎉":"مفيش تصعيدات للمراجعة 🎉","Missing":"لم يُرسل","Escalated":"اتصعّد","Every shipment":"كل شحنة",
+"Weekly checklist is due Saturday":"الشيك ليست الأسبوعية مطلوبة يوم السبت","It is the only routine that checks water quality (TDS 75–180 ppm at all three filtered points). A missed week leaves the water unchecked for a fortnight.":"ده الروتين الوحيد اللي بيشيك على جودة المياه (TDS من 75 لـ 180 ppm في التلات نقط المفلترة). الأسبوع اللي بيفوت بيسيب المياه من غير فحص أسبوعين.",
+"Food-safety fails go to the Area Manager the same day":"فشل سلامة الغذاء بيروح لمدير المنطقة في نفس اليوم","Any No on a CCP item needs a photo, the failure escalation block, and the Area Manager informed the same day. A maintenance ticket does not un-serve a drink: decide the product too.":"أي «لأ» على بند CCP محتاج صورة وخانة تصعيد الفشل ومدير المنطقة يتبلّغ في نفس اليوم. تيكت الصيانة مش بيرجّع مشروب اتقدّم: خد قرار على المنتج كمان.",
+/* store names */
+"Mohandseen":"المهندسين","Alex Library":"مكتبة الإسكندرية","Downtown Mall":"داون تاون مول","Abas El Akkad":"عباس العقاد","Degla Maadi":"دجلة المعادي","Merghany":"الميرغني","Terrace Mall Shorouk":"تراس مول الشروق","City Light":"سيتي لايت","Tayaran Street":"شارع الطيران","Zahraa Maadi":"زهراء المعادي","Rofayda Hospital":"مستشفى رفيدة","CFC":"كايرو فستيفال سيتي","Kolya harbia":"الكلية الحربية","El Nasr St. (New)":"شارع النصر (جديد)","October Plaza":"أكتوبر بلازا","Mosaddak (New)":"مصدق (جديد)","El Mesaha":"المساحة","Total 90":"توتال التسعين","Family Mall":"فاميلي مول","Hadayek El Ahram":"حدائق الأهرام","Maadi 9 St.":"شارع 9 المعادي","El Korba":"الكوربة","The Yard Mall - Rehab":"ذا يارد مول - الرحاب","Gleem":"جليم","Dar Al Fouad Clinics":"عيادات دار الفؤاد","Zahran Smouha":"زهران سموحة","Delta Total 90":"دلتا توتال التسعين","Sheraton":"شيراتون","Hyper One":"هايبر وان","TAQA New Giza":"طاقة نيو جيزة","El Shams":"الشمس","New Sheraton":"شيراتون الجديدة","City Stars":"سيتي ستارز","HCC Hospital":"مستشفى HCC","Vogue":"فوج","Delta Mokattam":"دلتا المقطم","The Strip Madinaty":"ذا ستريب مدينتي","Tahrir":"التحرير","Delta Tahrir":"دلتا التحرير","COOP Roushdy":"كوب رشدي","Mokattam":"المقطم","El Haram":"الهرم","COOP Salah Salem":"كوب صلاح سالم","TAQA West Somid":"طاقة غرب سوميد","Smart Village":"القرية الذكية","Delta Smart Village":"دلتا القرية الذكية","Ain Shams Medicine Uni":"طب عين شمس","Mobil Gesr Suez":"موبيل جسر السويس","ADNOC":"أدنوك","Watany Eyes Hospital":"مستشفى وطني للعيون","Delta East Hill":"دلتا إيست هيل","MUST University":"جامعة مصر للعلوم والتكنولوجيا","Nile Tower":"برج النيل","Dar El Fouad Hospital":"مستشفى دار الفؤاد","Delta Plus Mall":"دلتا بلس مول","Open Air Mall":"أوبن إير مول","Nile City Towers 1":"أبراج نايل سيتي 1","Ain-Shams EMP":"عين شمس EMP","Delta Rehab East Court":"دلتا الرحاب إيست كورت","Madinaty Truck":"عربة مدينتي","Ain Shams Dentistry":"طب أسنان عين شمس","SODIC":"سوديك",
+"Heliopolis":"مصر الجديدة","Downtown":"وسط البلد","Maadi":"المعادي","New Cairo":"القاهرة الجديدة","October":"أكتوبر","Nasr City":"مدينة نصر","Maadi & Nasr City":"المعادي ومدينة نصر","Alexandria":"الإسكندرية","October Area":"منطقة أكتوبر","Maadi & Al Nasr Area":"منطقة المعادي والنصر","New Cairo Area 1":"القاهرة الجديدة 1","New Cairo Area 2":"القاهرة الجديدة 2","Downtown Area":"منطقة وسط البلد","Alex Area":"منطقة الإسكندرية"
+};
+
+Object.assign(AR,{"Sign in":"تسجيل الدخول","Email":"الإيميل","Password":"كلمة السر","Sign out":"خروج","Users":"المستخدمين","Name":"الاسم","Role":"الدور","Area Manager stores":"فروع مدير المنطقة","Pending approval":"في انتظار الموافقة","Your account is waiting for Ops Excellence to assign your role and store.":"حسابك مستني التميّز التشغيلي يحدّدلك الدور والفرع.","Live":"شغال","Saving…":"جاري الحفظ…","Save failed: {m}":"الحفظ فشل: {m}","Could not load data: {m}":"تعذّر تحميل البيانات: {m}","Create logins in Supabase (Authentication → Users → Add user, tick Auto Confirm). New logins appear here as Pending until you give them a role and store.":"اعمل الحسابات في Supabase (Authentication ← Users ← Add user، وعلّم Auto Confirm). الحسابات الجديدة بتظهر هنا «في انتظار الموافقة» لحد ما تحدّدلها دور وفرع.","Connect to Supabase":"الاتصال بـ Supabase","Project URL":"رابط المشروع","Anon key":"المفتاح العام (anon)","Connect":"اتصال","Connected to Supabase":"متصل بـ Supabase","Disconnect":"قطع الاتصال","Use demo data instead":"استخدم البيانات التجريبية","User updated":"تم تحديث المستخدم","You are on demo data. Paste your Supabase project URL and anon key (Project Settings → API) to switch this browser to the real database.":"انت على البيانات التجريبية. حط رابط مشروع Supabase والمفتاح العام (Project Settings ← API) عشان المتصفح ده يشتغل على قاعدة البيانات الحقيقية."});
+
+/* ---------- Helpers ---------- */
+const KEY='cilantro-ops-v7';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayOffset=n=>{const d=new Date();d.setDate(d.getDate()-n);return fmt(d)};
+const today=()=>fmt(new Date());
+const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let S=null;
+const CFG=(()=>{let c={url:SUPABASE_URL,key:SUPABASE_ANON_KEY};if(!c.url){try{const l=JSON.parse(localStorage.getItem('cilantro-supa')||'null');if(l&&l.url&&l.key)c=l}catch(e){}}return c.url&&c.key?c:null})();
+let sb=null,REMOTE=false;const PHOTO={};
+const ar=()=>S&&S.lang==='ar';
+const _=(s,v)=>{let r=(ar()&&AR[s])||s;if(v)for(const k in v)r=r.split('{'+k+'}').join(v[k]);return r};
+const L=(en,a)=>ar()&&a?a:en;
+const nice=d=>d?new Date(d+'T00:00').toLocaleDateString(ar()?'ar-EG-u-nu-latn':undefined,{month:'short',day:'numeric'}):'—';
+
+function buildForm(f){f.items=f.items.map(r=>({s:r[0],q:r[1],qa:r[2],std:r[3],stda:r[4],photo:r[5].includes('P'),ccp:r[5].includes('C'),oven:r[5].includes('O'),inv:r[5].includes('I'),na:r[5].includes('N'),rd:r[6]||'',max:r[7]||1}));return f}
+const FORMS=FORMS_RAW.map(buildForm);
+const DAILY=['f1','f2','f3','f6'];
+const allForms=()=>FORMS.concat(S.custom||[]);
+const form=id=>allForms().find(f=>f.id===id);
+const fname=f=>f?L(f.name,f.nameAr):'—';
+const iq=i=>L(i.q,i.qa), istd=i=>L(i.std,i.stda), isec=(f,s)=>f.secs[s]?L(f.secs[s][0],f.secs[s][1]):'';
+const passes=(i,c)=>i.inv?c==='n':c==='y';
+const fails=(i,c)=>c!=='a'&&c!=null&&!passes(i,c);
+function applies(i,st){return !(i.oven&&st&&st.oven!=='has')}
+function scoreOf(f,a){let t=0,g=0;f.items.forEach((i,k)=>{const c=a[k];if(!c||c==='a')return;t+=i.max;if(passes(i,c))g+=i.max});return t?Math.round(g/t*100):100}
+function failInfo(f,a){let nf=0,cf=0;f.items.forEach((i,k)=>{if(fails(i,a[k])){nf++;if(i.ccp)cf++}});return{nf,cf}}
+
+/* ---------- Seed ---------- */
+function genA(f,st,p,r){let s='';f.items.forEach(i=>{if(!applies(i,st)){s+='a';return}if(i.na&&r()<.3){s+='a';return}const pp=i.ccp?1-(1-p)*.025:p;const ok=r()<pp;s+=i.inv?(ok?'n':'y'):(ok?'y':'n')});return s}
+function seed(){
+ const r=mulberry32(11);
+ const CLOSED=['s60','s62'];/* Madinaty Truck, SODIC — closed Nov 2026 */
+ const B=STORES.map(([name,oven],k)=>{const id='s'+(k+1);return{id,rank:k+1,name,oven,area:AREAS[id]||'',live:PILOT.includes(id)}}).filter(b=>!CLOSED.includes(b.id));
+ const LB=B.filter(b=>b.live);
+ const U=[{id:'u1',role:'OPS',store:null},{id:'u2',role:'AM',stores:PILOT.slice()},{id:'u3',role:'SM',store:'s10'},{id:'u4',role:'ASM',store:'s10'},{id:'u5',role:'SL',store:'s10'},{id:'u6',role:'SL',store:'s1'},{id:'u7',role:'HQ',store:null}];
+ const slOf=b=>(U.find(u=>u.role==='SL'&&u.store===b)||{}).id||null;
+ const subs=[];const P={},C={};
+ B.forEach(b=>{P[b.id]=b.id==='s10'?.97:.86+r()*.13;C[b.id]=b.id==='s10'?.99:.78+r()*.22});
+ const mk=(f,b,u,d,p,hourOff)=>{const a=genA(f,b,p,r);const fi=failInfo(f,a);return{id:uid(),f:f.id,b:b.id,u,d:dayOffset(d),ts:Date.now()-d*864e5-Math.round((hourOff||0)*36e5),a,rd:{},ph:{},sc:scoreOf(f,a),nf:fi.nf,cf:fi.cf,esc:fi.nf?{act:'Corrected on the spot and logged.',inf:fi.cf?['SM','AM']:['SM']}:null,att:true,ack:d>2}};
+ const F=id=>FORMS.find(f=>f.id===id);
+ for(let d=14;d>=1;d--)LB.forEach(b=>{DAILY.forEach((fid,k)=>{if(r()>C[b.id])return;subs.push(mk(F(fid),b,slOf(b.id),d,P[b.id],[14,8,2,5][k]))})});
+ LB.forEach((b,k)=>{const d=(k%7)+1;if(r()<C[b.id])subs.push(mk(F('f4'),b,slOf(b.id),d,P[b.id]-.02,6));if(r()<C[b.id]-.1)subs.push(mk(F('f4'),b,slOf(b.id),d+7,P[b.id]-.02,6));
+  for(let w=0;w<2;w++)if(r()<.8)subs.push(mk(F('f5'),b,slOf(b.id),1+Math.floor(r()*13),P[b.id],9))});
+ LB.forEach(b=>{if(b.id==='s10'||r()<.72)subs.push(mk(F('f1'),b,slOf(b.id),0,P[b.id],-7));if(r()<.35)subs.push(mk(F('f6'),b,slOf(b.id),0,P[b.id],-10));if(r()<.2)subs.push(mk(F('f2'),b,slOf(b.id),0,P[b.id],-14))});
+ LB.forEach(b=>{{subs.push(mk(F('f7'),b,'u2',2+Math.floor(r()*25),P[b.id]-.04,11));if(r()<.7)subs.push(mk(F('f8'),b,'u2',2+Math.floor(r()*25),P[b.id]-.03,12))}});
+ const tasks=[];
+ subs.filter(s=>s.cf&&daysBetween(s.d,today())<=3).sort((x,y)=>y.ts-x.ts).slice(0,18).forEach(s=>{const f=F(s.f);f.items.forEach((i,k)=>{if(i.ccp&&fails(i,s.a[k]))tasks.push({id:uid(),f:s.f,i:k,sub:s.id,b:s.b,due:dayOffset(daysBetween(s.d,today())-1),priority:'high',ccp:true,status:r()<.35?'done':'open',by:s.u,created:s.d,comments:[]})})});
+ tasks.push({id:uid(),title:'Add the Travel Path row (rounds completed / one thing you saw) to the Handover checklist on Wooqer',branchId:'all',b:'all',due:dayOffset(-5),priority:'medium',status:'open',by:'u1',created:dayOffset(3),comments:[]});
+ const issues=[
+  {id:uid(),b:'s10',category:'Equipment',title:'Grinder burrs worn — shots running fast even at finest setting',desc:'',priority:'high',status:'open',by:'u5',created:dayOffset(1),photo:null},
+  {id:uid(),b:'s19',category:'Maintenance',title:'Ice maker lid not closing fully',desc:'',priority:'medium',status:'in_progress',by:'u2',created:dayOffset(3),photo:null},
+  {id:uid(),b:'s7',category:'IT / POS',title:'Talabat tablet dropping connection at peak',desc:'',priority:'medium',status:'open',by:'u2',created:dayOffset(2),photo:null}];
+ const ann=[
+  {id:uid(),title:'Weekly checklist is due Saturday',body:'It is the only routine that checks water quality (TDS 75–180 ppm at all three filtered points). A missed week leaves the water unchecked for a fortnight.',author:'u1',date:dayOffset(1),b:'all',ack:['u3']},
+  {id:uid(),title:'Food-safety fails go to the Area Manager the same day',body:'Any No on a CCP item needs a photo, the failure escalation block, and the Area Manager informed the same day. A maintenance ticket does not un-serve a drink: decide the product too.',author:'u1',date:dayOffset(4),b:'all',ack:['u2','u3','u4']}];
+ const quiz=[{m:'m1',u:'u5',sc:17,d:dayOffset(20),wrong:[8,15,16]},{m:'m2',u:'u5',sc:14,d:dayOffset(12),wrong:[3,6,13,16,17,19]},{m:'m1',u:'u4',sc:19,d:dayOffset(25),wrong:[8]},{m:'m2',u:'u4',sc:18,d:dayOffset(18),wrong:[6,17]},{m:'m1',u:'u3',sc:20,d:dayOffset(30),wrong:[]},{m:'m1',u:'u6',sc:11,d:dayOffset(9),wrong:[1,3,6,8,9,12,14,15,16]}];
+ return{v:4,lang:'en',brand:{name:'Cilantro',color:'#2f7d4a',logo:null},me:'u1',stores:B,users:U,custom:[],subs,tasks,issues,ann,quiz};
+}
+
+/* ---------- State ---------- */
+let IDX=null;
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}const s=seed();save(s);return s}
+function save(s=S){IDX=null;if(REMOTE){try{localStorage.setItem('cilantro-lang',S.lang)}catch(e){}return true}try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch(e){return false}}
+const ROLE_T={OPS:'Ops Excellence (admin)',HQ:'Head office (view only)',AM:'Area Manager',SM:'Store Manager',ASM:'Assistant Store Manager',SL:'Shift Leader',PENDING:'Pending approval'};
+const me=()=>S.users.find(u=>u.id===S.me)||(REMOTE?{id:S.me,role:'PENDING',name:''}:S.users[0]);
+const role=()=>me().role;
+const isOps=()=>role()==='OPS', isAM=()=>role()==='AM', isHQ=()=>role()==='HQ', isReviewer=()=>isOps()||isAM(), seesAll=()=>isOps()||isHQ(), canView=()=>isReviewer()||isHQ(), isStoreUser=()=>['SM','ASM','SL'].includes(role()), canManage=()=>!['SL','HQ','PENDING'].includes(role());
+const st=id=>S.stores.find(b=>b.id===id);
+const myStores=()=>seesAll()?S.stores.filter(b=>b.live):isAM()?S.stores.filter(b=>b.live&&(me().stores||[]).includes(b.id)):S.stores.filter(b=>b.id===me().store);
+const sees=id=>id==='all'||myStores().some(b=>b.id===id);
+const bname=id=>id==='all'?_('All stores'):esc(_((st(id)||{}).name||'—'));
+const blink=id=>id==='all'?bname(id):`<a href="#store/${id}">${bname(id)}</a>`;
+const ulabel=u=>u?(u.name?u.name+' · ':'')+_(ROLE_T[u.role]||'Pending approval')+(u.store&&u.role!=='AM'&&u.role!=='OPS'?' · '+bname(u.store):u.role==='AM'?' · '+_('{n} stores',{n:(u.stores||[]).length}):''):_('Shift Leader');
+const uname=id=>ulabel(S.users.find(x=>x.id===id));
+const canFill=f=>f.who==='am'?isReviewer():(isStoreUser()||isOps());
+const visForms=()=>allForms().filter(f=>f.who==='am'?canView():true);
+const ovenPill=o=>o==='has'?`<span class="pill good">🔥 ${_('Speed oven')}</span>`:o==='proposed'?`<span class="pill warn">${_('Proposed')}</span>`:`<span class="pill">${_('No oven')}</span>`;
+const skey=b=>esc((b.name+' '+(AR[b.name]||'')+' '+(b.area||'')).toLowerCase());
+const cls=s=>s>=90?'good':s>=75?'warn':'bad';
+const scorePill=s=>s==null?'—':`<span class="pill ${cls(s)}">${s}%</span>`;
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+const thumb=p=>{const s=String(p).startsWith('data:')?p:PHOTO[p];return s?`<img class="thumb" src="${s}" data-act="zoom" alt="">`:`<img class="thumb" data-path="${esc(p)}" data-act="zoom" alt="">`};
+
+/* =====================================================================
+   SUPABASE DATA LAYER
+   ===================================================================== */
+const rerr=r=>{if(r&&r.error)throw r.error;return r};
+async function rw(p){if(!REMOTE)return true;try{rerr(await p);return true}catch(e){toast(_('Save failed: {m}',{m:e.message}));return false}}
+async function fetchAll(t,build,order){let out=[],from=0;for(;;){let q=sb.from(t).select('*');if(build)q=build(q);q=q.order(order||'id');const{data,error}=await q.range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}return out}
+const fromSub=r=>({id:r.id,f:r.form_id,b:r.store_id,u:r.user_id,d:r.day,ts:Date.parse(r.ts),a:r.answers,rd:r.readings||{},ph:r.photos||{},sc:r.score,nf:r.n_fail,cf:r.ccp_fail,esc:r.escalation,notes:r.notes,out:r.outgoing,att:true,ack:r.ack});
+const subRow=s=>({id:s.id,form_id:s.f,store_id:s.b,day:s.d,ts:new Date(s.ts).toISOString(),answers:s.a,readings:s.rd,photos:s.ph,score:s.sc,n_fail:s.nf,ccp_fail:s.cf,escalation:s.esc,notes:s.notes||'',outgoing:s.out||''});
+const actRow=t=>({id:t.id,store_id:t.b,form_id:t.f??null,item_idx:t.i??null,submission_id:t.sub??null,title:t.title??null,description:t.desc??null,due:t.due,priority:t.priority,ccp:!!t.ccp,status:t.status,comments:t.comments||[]});
+async function upload(path,dataURL){const blob=await(await fetch(dataURL)).blob();const{error}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(error)throw error;PHOTO[path]=dataURL;return path}
+async function hydratePhotos(){if(!REMOTE)return;const imgs=[...document.querySelectorAll('img[data-path]:not([src])')];if(!imgs.length)return;const paths=[...new Set(imgs.map(i=>i.dataset.path))];
+ try{const{data}=await sb.storage.from('photos').createSignedUrls(paths,3600);(data||[]).forEach(d=>{if(d.signedUrl)PHOTO[d.path]=d.signedUrl})}catch(e){}imgs.forEach(i=>{if(PHOTO[i.dataset.path])i.src=PHOTO[i.dataset.path]})}
+async function loadRemote(uid){const since=dayOffset(35);
+ const [stores,profiles,subs,acts,iss,ann,reads,quiz,cforms,settings]=await Promise.all([
+  fetchAll('stores',null,'rank'),fetchAll('profiles'),fetchAll('submissions',q=>q.gte('day',since)),fetchAll('actions',q=>q.or(`status.neq.done,created.gte.${since}`)),
+  fetchAll('issues'),fetchAll('announcements'),fetchAll('announcement_reads',null,'announcement_id'),fetchAll('quiz_attempts'),fetchAll('custom_forms'),fetchAll('settings',null,'key')]);
+ const set=Object.fromEntries(settings.map(s=>[s.key,s.value]));
+ S={v:5,remote:true,lang:S.lang||'en',brand:Object.assign({name:'Cilantro',color:'#2f7d4a',logo:null},set.brand||{}),me:uid,
+  stores:stores.map(b=>({id:b.id,rank:b.rank,name:b.name,oven:b.oven,area:b.area||'',live:b.live})),
+  users:profiles.map(p=>({id:p.id,name:p.name,role:p.role,store:p.store_id,stores:p.store_ids||[]})),
+  custom:cforms.map(c=>c.def),subs:subs.map(fromSub),
+  tasks:acts.map(a=>({id:a.id,b:a.store_id,f:a.form_id,i:a.item_idx,sub:a.submission_id,title:a.title,desc:a.description,due:a.due,priority:a.priority,ccp:a.ccp,status:a.status,by:a.created_by,created:a.created,comments:a.comments||[]})),
+  issues:iss.map(i=>({id:i.id,b:i.store_id,category:i.category,title:i.title,desc:i.description,priority:i.priority,status:i.status,by:i.created_by,created:i.created,photo:i.photo})),
+  ann:ann.map(a=>({id:a.id,b:a.store_id,title:a.title,body:a.body,author:a.author,date:a.day,ack:reads.filter(r=>r.announcement_id===a.id).map(r=>r.user_id)})),
+  quiz:quiz.map(x=>({m:x.module,u:x.user_id,sc:x.score,d:x.day,wrong:x.wrong||[]}))};IDX=null}
+function showLogin(msg){applyBrand();document.getElementById('nav').innerHTML='';document.getElementById('userSel').hidden=true;document.getElementById('signedAs').textContent='';document.getElementById('title').textContent=_('Sign in');
+ document.getElementById('view').innerHTML=`<div class="card" style="max-width:420px"><form data-form="login" class="form" style="grid-template-columns:1fr"><label>${_('Email')}<input type="email" name="email" required autocomplete="username"></label><label>${_('Password')}<input type="password" name="password" required autocomplete="current-password"></label>${msg?`<div class="notice bad">${esc(msg)}</div>`:''}<div class="row"><button class="btn p">${_('Sign in')}</button>${SUPABASE_URL?'':`<span class="sp"></span><a href="#" class="muted" style="font-size:12px" data-act="disconnect">${_('Use demo data instead')}</a>`}</div></form></div>`}
+async function boot(){let lang='en';try{lang=localStorage.getItem('cilantro-lang')||'en'}catch(e){}
+ if(!CFG){S=load();render();return}
+ REMOTE=true;S={lang,brand:{name:'Cilantro',color:'#2f7d4a',logo:null},users:[],stores:[],subs:[],tasks:[],issues:[],ann:[],quiz:[],custom:[]};
+ try{sb=supabase.createClient(CFG.url,CFG.key)}catch(e){return showLogin(e.message)}
+ const{data:{session}}=await sb.auth.getSession();if(!session)return showLogin();
+ try{await loadRemote(session.user.id);render()}catch(e){showLogin(_('Could not load data: {m}',{m:e.message}))}}
+
+/* index of submissions for fast dashboards */
+function index(){if(IDX)return IDX;const by={},last={},day={};
+ S.subs.forEach(s=>{const k=s.b+'|'+s.f+'|'+s.d;by[k]=(by[k]||0)+1;const lk=s.b+'|'+s.f;if(!last[lk]||last[lk].ts<s.ts)last[lk]=s;if(DAILY.includes(s.f)){const dk=s.b+'|'+s.d;(day[dk]=day[dk]||new Set()).add(s.f)}});
+ return IDX={by,last,day}}
+const lastSub=(b,f)=>index().last[b+'|'+f];
+function isDone(f,b){const l=lastSub(b,f.id);if(f.freq==='daily')return !!index().by[b+'|'+f.id+'|'+today()];if(f.freq==='weekly')return !!l&&daysBetween(l.d,today())<7;if(f.freq==='visit')return !!l&&daysBetween(l.d,today())<30;return false}
+const dayDone=(b,d)=>(index().day[b+'|'+d]||new Set()).size;
+const comp7=b=>Math.round([1,2,3,4,5,6,7].reduce((t,d)=>t+dayDone(b,dayOffset(d)),0)/(7*DAILY.length)*100);
+function storeSubs(b,days,kind){return S.subs.filter(s=>s.b===b&&daysBetween(s.d,today())<days&&(!kind||form(s.f)?.kind===kind))}
+const compl7=b=>avg(storeSubs(b,7,'checklist').map(s=>s.sc));
+const ccp7=b=>storeSubs(b,7).reduce((t,s)=>t+(s.cf||0),0);
+const escalations=()=>S.subs.filter(s=>s.cf&&sees(s.b)&&daysBetween(s.d,today())<7).sort((a,b)=>b.ts-a.ts);
+const myTasks=()=>S.tasks.filter(t=>sees(t.b));
+const myIssues=()=>S.issues.filter(i=>sees(i.b));
+const myAnn=()=>S.ann.filter(a=>a.b==='all'||sees(a.b));
+const audience=a=>S.users.filter(u=>u.id!==a.author&&(a.b==='all'||u.store===a.b||(u.stores||[]).includes(a.b)||u.role==='OPS'));
+const unreadAnn=()=>myAnn().filter(a=>a.author!==me().id&&!a.ack.includes(me().id)).length;
+const taskTitle=t=>{if(t.f!=null){const f=form(t.f),i=f&&f.items[t.i];return(t.ccp?'<span class="tag ccp">CCP</span> ':'')+_('Fix:')+' '+esc(i?iq(i):'')}return esc(t.title)};
+const filterBar=()=>`<div class="row" style="margin-bottom:10px"><input type="search" data-filter placeholder="${_('Search stores')}" style="flex:1;min-width:160px"><select data-ovenf><option value="">${_('All stores')}</option><option value="has">${_('Has speed oven')}</option><option value="proposed">${_('Oven proposed')}</option><option value="none">${_('No oven')}</option></select></div>`;
+const trStore=b=>`<tr data-store="${skey(b)}" data-oven="${b.oven}" data-focus="${b.focus?1:0}">`;
+function applyFilter(card){if(!card)return;const q=(card.querySelector('[data-filter]')?.value||'').trim().toLowerCase(),o=card.querySelector('[data-ovenf]')?.value||'';card.querySelectorAll('tr[data-store]').forEach(tr=>{tr.hidden=!(tr.dataset.store.includes(q)&&(!o||(o==='focus'?tr.dataset.focus==='1':tr.dataset.oven===o)))})}
+
+/* ---------- Branding ---------- */
+const LEAF=`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff"/><path d="M20 31c0-7 0-11 0-16" stroke="var(--brand-base)" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M20 19c-3-1-7-4-7-9 4 0 7 3 7 7M20 16c2-3 5-6 9-6 0 5-4 8-9 9M20 24c-3 0-7-2-8-6 4-1 7 1 8 4M20 23c2-2 5-4 9-3-1 4-5 6-9 5" fill="var(--brand-base)"/></svg>`;
+function applyBrand(){const b=S.brand;document.documentElement.style.setProperty('--brand-base',b.color||'#2f7d4a');
+ document.getElementById('logo').innerHTML=`${b.logo?`<img src="${b.logo}" alt="">`:LEAF}<div>${b.name==='Cilantro'?_('Cilantro'):esc(b.name)}<small>${_('Store Ops')}</small></div>`;
+ document.title=(b.name||'Cilantro')+' Ops';document.documentElement.lang=S.lang;document.documentElement.dir=ar()?'rtl':'ltr';
+ document.getElementById('langBtn').textContent=ar()?'English':'العربية';document.getElementById('signedAs').textContent=_('Signed in as')}
+
+/* ---------- Nav ---------- */
+const NAV=[['dashboard','▦','Dashboard'],['checklists','☑','Checklists'],['audits','★','Audits',()=>canView()],['escalations','⚑','Escalations',()=>canView()],['actions','✓','Actions'],['issues','⚠','Issues'],['training','✎','Training'],['news','✉','Announcements'],['reports','▤','Reports',()=>canManage()||isHQ()],['builder','⚙','Form Builder',()=>isOps()],['users','👥','Users',()=>REMOTE&&isOps()],['settings','⋯','Settings']];
+function renderNav(route){const un=escalations().filter(s=>!s.ack).length;
+ const counts={actions:myTasks().filter(t=>t.status!=='done').length,issues:myIssues().filter(i=>i.status!=='resolved').length,news:unreadAnn(),escalations:un,checklists:isStoreUser()?myStores().reduce((t,b)=>t+FORMS.filter(f=>DAILY.includes(f.id)&&!isDone(f,b.id)).length,0):0};
+ document.getElementById('nav').innerHTML=NAV.filter(n=>!n[3]||n[3]()).map(([k,ic,l])=>`<a href="#${k}" class="${route===k?'on':''}"><span class="ic">${ic}</span>${_(l)}${counts[k]?`<span class="pill badge ${k==='escalations'?'alert':''}">${counts[k]}</span>`:''}</a>`).join('');
+ const sel=document.getElementById('userSel');
+ if(REMOTE){sel.hidden=true;document.getElementById('signedAs').innerHTML=`${esc(ulabel(me()))} · <a href="#" data-act="logout">${_('Sign out')}</a>`}
+ else{sel.hidden=false;sel.innerHTML=S.users.map(u=>`<option value="${u.id}" ${u.id===me().id?'selected':''}>${esc(ulabel(u))}</option>`).join('')}}
+
+/* ---------- Shared bits ---------- */
+function dueRows(b){return visForms().filter(f=>f.who==='store'||canView()).map(f=>{const l=lastSub(b.id,f.id);let right;
+ if(f.freq==='event'){const n=S.subs.filter(s=>s.b===b.id&&s.f===f.id&&daysBetween(s.d,today())<7).length;right=`<span class="muted" style="font-size:12px">${_('{n} this week',{n})}</span> ${canFill(f)?`<a class="btn sm" href="#fill/${f.id}/${b.id}">${_('Start')}</a>`:''}`}
+ else if(isDone(f,b.id))right=`<a href="#sub/${l.id}">${scorePill(l.sc)}</a>`;
+ else right=canFill(f)?`<a class="btn sm p" href="#fill/${f.id}/${b.id}">${_('Start')}</a>`:`<span class="pill bad">${_('Missing')}</span>`;
+ return `<div class="row"><div class="sp"><b>${esc(fname(f))}</b> <span class="muted" style="font-size:12px">· ${esc(L(f.often,f.oftenAr))}</span></div>${right}</div>`}).join('')}
+const subRows=subs=>subs.map(s=>`<div class="row"><div class="sp"><a href="#sub/${s.id}">${esc(fname(form(s.f)))}</a>${s.cf?' <span class="tag ccp">CCP</span>':''}${Object.keys(s.ph||{}).length?' 📷':''}<div class="muted" style="font-size:12px">${bname(s.b)} · ${esc(uname(s.u))} · ${nice(s.d)}</div></div>${scorePill(s.sc)}</div>`).join('')||`<div class="empty">${_('No submissions yet')}</div>`;
+function escRows(list,max){return list.slice(0,max).map(s=>{const f=form(s.f);const items=f.items.map((i,k)=>i.ccp&&fails(i,s.a[k])?iq(i):null).filter(Boolean);
+ return `<div class="row"><div class="sp"><span class="tag ccp">CCP</span> <a href="#sub/${s.id}">${esc(fname(f))}</a> · ${blink(s.b)}<div class="muted" style="font-size:12px">${esc(items.slice(0,2).join(' · '))}${items.length>2?' …':''} · ${nice(s.d)}</div></div>${s.ack?`<span class="pill good">${_('Acknowledged')}</span>`:isReviewer()?`<button class="btn sm p" data-act="ack" data-id="${s.id}">${_('Acknowledge')}</button>`:`<span class="pill warn">${_('Escalated')}</span>`}</div>`}).join('')||`<div class="empty">${_('No CCP failures in the last 7 days 🎉')}</div>`}
+
+/* ---------- Views ---------- */
+function vDashboard(){
+ const bs=myStores(),multi=bs.length>1,t=today();
+ const doneToday=bs.reduce((x,b)=>x+dayDone(b.id,t),0),req=bs.length*DAILY.length;
+ const c7=avg(bs.map(b=>comp7(b.id))),q7=avg(bs.map(b=>compl7(b.id)).filter(x=>x!=null)),cc=bs.reduce((x,b)=>x+ccp7(b.id),0);
+ const openT=myTasks().filter(x=>x.status!=='done');
+ const users=S.users.filter(u=>!['OPS','HQ','PENDING'].includes(u.role)&&(seesAll()||sees(u.store)||u.id===me().id));
+ const pr=users.length?Math.round(MODULES.reduce((x,m)=>x+users.filter(u=>bestQ(m.id,u.id)>=16).length,0)/(users.length*MODULES.length)*100):0;
+ const kpis=`<div class="grid kpis">
+  <div class="kpi"><div class="l">${_("Today's records")}</div><div class="v">${doneToday}/${req}</div><div class="l">${_('done of required')}</div></div>
+  <div class="kpi"><div class="l">${_('Completion, last 7 days')}</div><div class="v" style="color:var(--${c7>=95?'good':c7>=85?'warn':'bad'})">${c7??'—'}%</div><div class="l">${_('target 95%')}</div></div>
+  <div class="kpi"><div class="l">${_('Compliance, last 7 days')}</div><div class="v" style="color:var(--${q7==null?'ink':cls(q7)})">${q7??'—'}%</div><div class="l">${_('Yes rate on submitted forms')}</div></div>
+  <div class="kpi ${cc?'alert':''}"><div class="l">${_('CCP fails, last 7 days')}</div><div class="v" style="color:var(--${cc?'bad':'good'})">${cc}</div><div class="l">${_('food-safety escalations')}</div></div>
+  <div class="kpi"><div class="l">${_('Open actions')}</div><div class="v">${openT.length}</div><div class="l">${_('{n} overdue',{n:openT.filter(x=>x.due<t).length})}</div></div>
+  <div class="kpi"><div class="l">${_('Training pass rate')}</div><div class="v">${pr}%</div><div class="l">${_('assessments passed')}</div></div></div>`;
+ if(!multi){const b=bs[0];if(!b)return kpis;
+  return kpis+`<div class="grid two"><div class="card"><h2>${_('Due now')} · ${bname(b.id)}</h2><div class="list">${dueRows(b)}</div></div>
+  <div class="card"><h2>${_('Recent submissions')}</h2><div class="list">${subRows(S.subs.filter(s=>s.b===b.id).sort((x,y)=>y.ts-x.ts).slice(0,7))}</div></div></div>
+  <div class="card"><h2>${_('Food-safety escalations')}</h2><div class="list">${escRows(escalations(),6)}</div></div>`}
+ const behind=bs.map(b=>({b,miss:DAILY.length-dayDone(b.id,t)})).filter(x=>x.miss).sort((a,c)=>c.miss-a.miss||a.b.rank-c.b.rank);
+ return kpis+`<div class="grid two"><div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">${_('Food-safety escalations')}</h2><a class="btn sm" href="#escalations">${_('View all')}</a></div><div class="list">${escRows(escalations(),6)}</div></div>
+ <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">${_('Stores behind today')}</h2><span class="pill ${behind.length?'warn':'good'}">${_('{n} stores',{n:behind.length})}</span></div><div class="list">${behind.slice(0,8).map(x=>`<div class="row"><div class="sp"><span class="muted">#${x.b.rank}</span> ${blink(x.b.id)}</div><span class="pill ${x.miss===DAILY.length?'bad':'warn'}">${_('{n} of {m} records missing',{n:x.miss,m:DAILY.length})}</span></div>`).join('')||`<div class="empty">${_('All stores are on track today 🎉')}</div>`}</div></div></div>
+ <div class="card"><h2>${_('Store leaderboard')} <span class="pill">${_('{n} stores',{n:bs.length})}</span></h2>${filterBar()}<div class="tbl scroll"><table><tr><th title="${_('Rank by transactions')}">#</th><th>${_('Store')}</th><th>${_('Area')}</th><th>${_('Speed oven')}</th><th>${_('Today')}</th><th>${_('Completion 7d')}</th><th>${_('Compliance 7d')}</th><th>${_('CCP fails 7d')}</th><th>${_('Last WCO')}</th><th>${_('Last CX')}</th><th>${_('Open actions')}</th></tr>
+ ${bs.map(b=>{const w=lastSub(b.id,'f7'),x=lastSub(b.id,'f8'),c=comp7(b.id),f=ccp7(b.id);return `${trStore(b)}<td class="muted">${b.rank}</td><td><b>${blink(b.id)}</b></td><td class="muted">${esc(_(b.area||''))}</td><td>${ovenPill(b.oven)}</td><td>${dayDone(b.id,t)}/${DAILY.length}</td><td><span class="pill ${c>=95?'good':c>=85?'warn':'bad'}">${c}%</span></td><td>${scorePill(compl7(b.id))}</td><td>${f?`<span class="pill bad">${f}</span>`:'<span class="muted">0</span>'}</td><td>${w?scorePill(w.sc)+` <span class="muted" style="font-size:11px">${nice(w.d)}</span>`:'—'}</td><td>${x?scorePill(x.sc)+` <span class="muted" style="font-size:11px">${nice(x.d)}</span>`:'—'}</td><td>${S.tasks.filter(k=>k.b===b.id&&k.status!=='done').length}</td></tr>`}).join('')}</table></div></div>`}
+
+function vStore(id){const b=st(id);if(!b||!sees(id))return '';
+ const ts=S.tasks.filter(t=>(t.b===id||t.b==='all')&&t.status!=='done'),is=S.issues.filter(i=>i.b===id&&i.status!=='resolved');
+ return `<div class="card"><div class="row"><h2 class="sp" style="margin:0"><span class="muted">#${b.rank??''}</span> ${bname(id)}</h2>${b.area?`<span class="pill">${esc(_(b.area))}</span>`:''}${ovenPill(b.oven)}</div>
+ <div class="row muted" style="font-size:13px;margin-top:6px"><span>${_('Completion 7d')}: <b>${comp7(id)}%</b></span><span>${_('Compliance 7d')}: <b>${compl7(id)??'—'}%</b></span><span>${_('CCP fails 7d')}: <b>${ccp7(id)}</b></span></div></div>
+ <div class="grid two"><div class="card"><h2>${_('Due now')}</h2><div class="list">${dueRows(b)}</div></div><div class="card"><h2>${_('Recent submissions')}</h2><div class="list">${subRows(S.subs.filter(s=>s.b===id).sort((x,y)=>y.ts-x.ts).slice(0,8))}</div></div></div>
+ <div class="card"><h2>${_('Open items')}</h2><div class="list">${ts.map(t=>`<div class="row"><span class="sp">${taskTitle(t)}</span><span class="muted" style="font-size:12px">${nice(t.due)}</span></div>`).join('')}${is.map(i=>`<div class="row"><span class="sp">⚠ ${esc(i.title)}</span>${stPill(i.status)}</div>`).join('')}${ts.length+is.length?'':`<div class="empty">${_('No open items')}</div>`}</div></div>`}
+
+function vForms(kind){const fs=allForms().filter(f=>(kind==='audit')===(f.who==='am'));const bs=myStores(),multi=bs.length>1;
+ const hist=S.subs.filter(s=>fs.some(f=>f.id===s.f)&&sees(s.b)).sort((a,b)=>b.ts-a.ts).slice(0,25);
+ return `<div class="card"><h2>${_(kind==='audit'?'Audits':'Checklists')} · ${multi?_('{n} stores',{n:bs.length}):bname(bs[0]?.id)}</h2>${multi?filterBar():''}<div class="tbl ${multi?'scroll':''}"><table><tr>${multi?'<th>#</th>':''}<th>${_('Store')}</th>${fs.map(f=>`<th>${esc(fname(f))}<div style="font-weight:400">${esc(L(f.often,f.oftenAr))}</div></th>`).join('')}</tr>
+ ${bs.map(b=>`${trStore(b)}${multi?`<td class="muted">${b.rank}</td>`:''}<td><b>${blink(b.id)}</b>${b.oven==='has'?' 🔥':''}</td>${fs.map(f=>{const l=lastSub(b.id,f.id);let c;
+  if(f.freq==='event')c=`${l?`<a href="#sub/${l.id}">${scorePill(l.sc)}</a> <span class="muted" style="font-size:11px">${nice(l.d)}</span> `:''}${canFill(f)?`<a class="btn sm" href="#fill/${f.id}/${b.id}">+</a>`:''}`;
+  else if(isDone(f,b.id))c=`<a href="#sub/${l.id}">${scorePill(l.sc)}</a>${f.freq!=='daily'?` <span class="muted" style="font-size:11px">${nice(l.d)}</span>`:''}`;
+  else c=canFill(f)?`<a class="btn sm p" href="#fill/${f.id}/${b.id}">${_('Start')}</a>`:`<span class="pill bad">${_('Missing')}</span>`;
+  return `<td>${c}</td>`}).join('')}</tr>`).join('')}</table></div></div>
+ <div class="card"><div class="tbl"><table><tr><th>${_('Date')}</th><th>${_('Form')}</th><th>${_('Store')}</th><th>${_('By')}</th><th>${_('Score')}</th></tr>
+ ${hist.map(s=>`<tr><td>${nice(s.d)}</td><td><a href="#sub/${s.id}">${esc(fname(form(s.f)))}</a>${s.cf?' <span class="tag ccp">CCP</span>':''}</td><td>${bname(s.b)}</td><td>${esc(uname(s.u))}</td><td>${scorePill(s.sc)}</td></tr>`).join('')}</table></div></div>`}
+
+const photoCtl=(k,req)=>`<span class="ph"><label class="cam ${req?'req':''}" data-cam="${k}"><input type="file" accept="image/*" capture="environment" data-photo="${k}" hidden>📷 <span>${_(req?'Photo required':'Photo')}</span></label><img class="thumb" hidden data-act="zoom" alt=""></span>`;
+function metaBlock(f){return `<details ${f.kind==='audit'?'open':''}><summary>${_('Owner')}: ${esc(L(f.owner,f.ownerAr))} · ${esc(L(f.often,f.oftenAr))}</summary><div class="meta"><b>${_('Window')}</b><span>${esc(L(f.win,f.winAr))}</span><b>${_(f.kind==='audit'?'Scoring':'Verified by')}</b><span>${esc(L(f.ver,f.verAr))}</span></div>${f.note?`<div class="notice">${esc(L(f.note,f.noteAr))}</div>`:''}</details>`}
+let pend={};
+function vFill(fid,bid){const f=form(fid),b=st(bid);if(!f||!b||!sees(bid))return `<div class="empty">${_('Form not found')}</div>`;if(!canFill(f))return `<div class="empty">${_("You can't fill this form in your role.")}</div>`;pend={};
+ let lastSec=-1;
+ const rows=f.items.map((i,k)=>{let h='';if(i.s!==lastSec){lastSec=i.s;h+=`<div class="sec">${i.s+1} · ${esc(isec(f,i.s))}</div>`}
+  if(!applies(i,b))return h+`<div class="item muted"><div class="sp"><span class="num">${k+1}</span> ${esc(iq(i))}<div class="hint">${_('Speed-oven item — N/A at this store')}</div></div></div>`;
+  return h+`<div class="item" data-k="${k}"><div class="sp"><div><span class="num">${k+1}</span> ${esc(iq(i))} ${i.ccp?'<span class="tag ccp">CCP</span>':''}${i.photo?' <span class="tag ph">📷</span>':''}${f.kind==='audit'?` <span class="muted" style="font-size:11px">· ${i.max} pts</span>`:''}</div><div class="hint">${esc(istd(i))}</div></div>
+  <div class="ctl"><div class="seg yn"><label class="y"><input type="radio" name="a${k}" value="y" required>${_('Yes')}</label><label class="n"><input type="radio" name="a${k}" value="n">${_('No')}</label><label class="na"><input type="radio" name="a${k}" value="a">${_('N/A')}</label></div>${i.rd?`<input class="rd" name="r${k}" placeholder="${esc(i.rd)}">`:''}${photoCtl(k,i.photo)}</div></div>`}).join('');
+ const audit=f.kind==='audit';
+ return `<div class="card"><div class="row" style="margin-bottom:4px"><h2 style="margin:0" class="sp"><span class="muted">${esc(f.code||'')}</span> ${esc(fname(f))}</h2><span class="pill">${bname(bid)}</span><span class="pill">${nice(today())}</span></div>${metaBlock(f)}
+ <div class="notice">${_('Mark Yes only if the full condition in the question is met. Not mostly. Not usually. Met. Any No also needs a photo.')}</div>
+ <form data-form="submit" data-f="${fid}" data-b="${bid}">${rows}
+ <div class="box bad" id="escBox" hidden><h2 style="margin:0 0 8px">${_(audit?'Findings and actions':'Failure escalation')}</h2><div class="notice bad" id="ccpNote" hidden>${_('A CCP item failed. The Area Manager is informed automatically and must be told the same day.')}</div>
+  <div class="form"><label class="full">${_(audit?'Action agreed with the Store Manager, and by when':'Action taken')}<textarea name="act" rows="2"></textarea></label>
+  ${audit?`<label>${_('Date of the re-check')}<input type="date" name="re"></label>`:`<div class="full"><div class="muted" style="font-size:12px;margin-bottom:4px">${_('Who was informed')}</div><div class="row">${[['SM','Store Manager'],['AM','Area Manager'],['Q','Quality'],['M','Maintenance'],['SC','Supply chain'],['FIN','Finance']].map(([v,l])=>`<label class="chk"><input type="checkbox" name="inf" value="${v}"> ${_(l)}</label>`).join('')}</div></div>`}</div>
+  <label class="row" style="margin-top:10px"><input type="checkbox" name="autotask" checked> ${_('Create a corrective action for every item marked No')}</label></div>
+ <div class="box"><h2 style="margin:0 0 8px">${_('Sign-off')}</h2>${fid==='f2'?`<div class="form" style="margin-bottom:8px"><label>${_('Outgoing Shift Leader')}<input name="out"></label></div>`:''}
+  <label class="muted" style="font-size:12px">${_('Notes (optional)')}</label><textarea name="notes" rows="2"></textarea>
+  <label class="row" style="margin:12px 0;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" name="att" style="margin-top:4px"> <span>${esc(L(f.att,f.attAr))}</span></label>
+  <div class="row"><button class="btn p">${_('Submit')}</button><a class="btn" href="#${audit?'audits':'checklists'}">${_('Cancel')}</a></div></div></form></div>`}
+function refreshFill(fm){const f=form(fm.dataset.f);let anyFail=false,ccp=false;
+ f.items.forEach((i,k)=>{const c=fm.querySelector(`input[name="a${k}"]:checked`)?.value;const bad=fails(i,c);if(bad){anyFail=true;if(i.ccp)ccp=true}
+  const row=fm.querySelector(`.item[data-k="${k}"]`);if(!row)return;row.classList.toggle('fail',bad);const cam=row.querySelector('.cam');if(cam){const req=i.photo||bad;cam.classList.toggle('req',req);cam.querySelector('span').textContent=_(req?'Photo required':'Photo')}});
+ fm.querySelector('#escBox').hidden=!anyFail;fm.querySelector('#ccpNote').hidden=!ccp;
+ const am=fm.querySelector('input[name=inf][value=AM]');if(am){if(ccp){am.checked=true;am.disabled=true}else am.disabled=false}}
+
+function vSub(id){const s=S.subs.find(x=>x.id===id);if(!s||!sees(s.b))return `<div class="empty">${_('Not found')}</div>`;const f=form(s.f);if(!f)return `<div class="empty">${_('Form not found')}</div>`;
+ let lastSec=-1;const ph=s.ph||{},rd=s.rd||{};
+ const rows=f.items.map((i,k)=>{const c=s.a[k];let h='';if(i.s!==lastSec){lastSec=i.s;h+=`<div class="sec">${i.s+1} · ${esc(isec(f,i.s))}</div>`}
+  const bad=fails(i,c);return h+`<div class="item ${bad?'fail':''}"><div class="sp"><span class="num">${k+1}</span> ${esc(iq(i))} ${i.ccp?'<span class="tag ccp">CCP</span>':''}<div class="hint">${esc(istd(i))}${rd[k]?` · <b>${_('Reading')}:</b> ${esc(rd[k])}`:''}</div></div><div class="ctl">${ph[k]?thumb(ph[k]):''}<b style="color:var(--${bad?'bad':c==='a'?'muted':'good'})">${c==='y'?_('Yes'):c==='n'?_('No'):_('N/A')}</b></div></div>`}).join('');
+ const INF={SM:'Store Manager',AM:'Area Manager',Q:'Quality',M:'Maintenance',SC:'Supply chain',FIN:'Finance'};
+ return `<div class="card"><div class="row"><h2 style="margin:0" class="sp">${esc(fname(f))}</h2>${s.nf?`<span class="pill ${s.cf?'bad':'warn'}">${_('{n} failed · {c} CCP',{n:s.nf,c:s.cf})}</span>`:''}${scorePill(s.sc)}</div>
+ <p class="muted" style="margin:4px 0 8px">${blink(s.b)} · ${esc(uname(s.u))} · ${nice(s.d)} ${new Date(s.ts).toLocaleTimeString(ar()?'ar-EG-u-nu-latn':undefined,{hour:'2-digit',minute:'2-digit'})}</p>
+ ${s.esc?`<div class="notice ${s.cf?'bad':''}"><b>${_(f.kind==='audit'?'Findings and actions':'Failure escalation')}:</b> ${esc(s.esc.act||'')}${s.esc.inf&&s.esc.inf.length?`<br><b>${_('Escalated to')}:</b> ${s.esc.inf.map(x=>_(INF[x]||x)).join(', ')}`:''}${s.esc.re?`<br><b>${_('Date of the re-check')}:</b> ${nice(s.esc.re)}`:''}${s.cf&&isReviewer()?`<div style="margin-top:6px">${s.ack?`<span class="pill good">${_('Acknowledged')}</span>`:`<button class="btn sm p" data-act="ack" data-id="${s.id}">${_('Acknowledge')}</button>`}</div>`:''}</div>`:''}
+ ${rows}${s.out?`<p><b>${_('Outgoing Shift Leader')}:</b> ${esc(s.out)}</p>`:''}${s.notes?`<p><b>${_('Notes (optional)')}:</b> ${esc(s.notes)}</p>`:''}
+ ${s.att?`<p class="muted" style="font-size:12px">✓ ${_('Signed')}: ${esc(L(f.att,f.attAr))}</p>`:''}<p><a class="btn" href="javascript:history.back()">${_('Back')}</a></p></div>`}
+
+function vEscalations(){const list=escalations();const un=list.filter(s=>!s.ack);
+ return `<div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">${_('Food-safety escalations')}</h2><span class="pill ${un.length?'bad':'good'}">${_('Unacknowledged')}: ${un.length}</span></div><div class="list">${list.length?escRows(list,200):`<div class="empty">${_('No escalations to review 🎉')}</div>`}</div></div>`}
+
+let taskFilter='open';
+const stPill=s=>`<span class="pill ${s==='done'||s==='resolved'?'good':s==='in_progress'?'warn':''}">${_(s)}</span>`;
+const prPill=p=>`<span class="pill ${p==='high'?'bad':p==='medium'?'warn':''}">${_(p)}</span>`;
+const storeOpts=withAll=>`${withAll&&isReviewer()?`<option value="all">${_('All stores')}</option>`:''}${myStores().map(b=>`<option value="${b.id}">${bname(b.id)}</option>`).join('')}`;
+const prOpts=()=>['medium','high','low'].map(p=>`<option value="${p}">${_(p)}</option>`).join('');
+function vActions(){const list=myTasks().filter(t=>taskFilter==='all'||(taskFilter==='open'?t.status!=='done':t.status===taskFilter)).sort((a,b)=>(b.ccp?1:0)-(a.ccp?1:0)||a.due.localeCompare(b.due)).slice(0,150);
+ return `${canManage()?`<div class="card"><h2>${_('Assign an action')}</h2><form data-form="task" class="form"><label class="full">${_('Title')}<input name="title" required></label><label>${_('Store')}<select name="b">${storeOpts(true)}</select></label><label>${_('Due date')}<input type="date" name="due" required value="${dayOffset(-3)}"></label><label>${_('Priority')}<select name="priority">${prOpts()}</select></label><label class="full">${_('Details')}<textarea name="desc" rows="2"></textarea></label><div><button class="btn p">${_('Assign')}</button></div></form></div>`:''}
+ <div class="card"><div class="tabs">${['open','in_progress','done','all'].map(f=>`<button class="btn sm ${taskFilter===f?'on':''}" data-act="tfilter" data-f="${f}">${_(f)}</button>`).join('')}</div>
+ ${list.map(t=>{const late=t.status!=='done'&&t.due<today();const f=t.f?form(t.f):null;return `<div class="task"><div class="sp" style="min-width:240px"><b>${taskTitle(t)}</b> ${prPill(t.priority)} ${stPill(t.status)}
+  <div class="muted" style="font-size:12px">${blink(t.b)} · ${_('due')} <span style="${late?'color:var(--bad);font-weight:700':''}">${nice(t.due)}${late?' '+_('(overdue)'):''}</span> · ${_('from')} ${esc(uname(t.by))}${f?` · <a href="#sub/${t.sub}">${_('From {f}',{f:esc(fname(f))})}</a>`:''}</div>
+  ${t.desc?`<div style="margin-top:4px">${esc(t.desc)}</div>`:''}${(t.comments||[]).map(c=>`<div class="muted" style="font-size:12px;margin-top:4px">💬 <b>${esc(uname(c.by))}:</b> ${esc(c.text)}</div>`).join('')}</div>
+  <div class="row" ${isHQ()?'hidden':''}>${t.status==='open'?`<button class="btn sm" data-act="tstatus" data-id="${t.id}" data-s="in_progress">${_('Start')}</button>`:''}${t.status!=='done'?`<button class="btn sm p" data-act="tstatus" data-id="${t.id}" data-s="done">${_('Mark done')}</button>`:`<button class="btn sm" data-act="tstatus" data-id="${t.id}" data-s="open">${_('Reopen')}</button>`}<button class="btn sm" data-act="tcomment" data-id="${t.id}">${_('Comment')}</button></div></div>`}).join('')||`<div class="empty">${_('Nothing here 🎉')}</div>`}</div>`}
+
+const CATS=['Equipment','Maintenance','Supplies','Customer','IT / POS','Other'];
+function vIssues(){pend={};const list=myIssues().sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||b.created.localeCompare(a.created));
+ return `${isHQ()?'':`<div class="card"><h2>${_('Report an issue')}</h2><form data-form="issue" class="form"><label class="full">${_("What's wrong?")}<input name="title" required placeholder="${_('e.g. Steam wand leaking')}"></label><label>${_('Store')}<select name="b">${storeOpts(false)}</select></label><label>${_('Category')}<select name="category">${CATS.map(c=>`<option value="${c}">${_(c)}</option>`).join('')}</select></label><label>${_('Priority')}<select name="priority">${prOpts()}</select></label><label class="full">${_('Details')}<textarea name="desc" rows="2"></textarea></label><div class="row">${photoCtl('issue',false)}<button class="btn p">${_('Submit issue')}</button></div></form></div>`}
+ <div class="card"><div class="tbl"><table><tr><th>${_('Issue')}</th><th>${_('Store')}</th><th>${_('Category')}</th><th>${_('Priority')}</th><th>${_('Status')}</th><th>${_('Reported')}</th></tr>
+ ${list.map(i=>`<tr><td><b>${esc(i.title)}</b>${i.desc?`<div class="muted" style="font-size:12px">${esc(i.desc)}</div>`:''}${i.photo?`<div class="photos">${thumb(i.photo)}</div>`:''}</td><td>${blink(i.b)}</td><td>${_(i.category)}</td><td>${prPill(i.priority)}</td><td>${canManage()?`<select data-change="istatus" data-id="${i.id}">${['open','in_progress','resolved'].map(s=>`<option value="${s}" ${i.status===s?'selected':''}>${_(s)}</option>`).join('')}</select>`:stPill(i.status)}</td><td>${nice(i.created)}<div class="muted" style="font-size:12px">${esc(uname(i.by))}</div></td></tr>`).join('')}</table></div></div>`}
+
+const bestQ=(m,u)=>Math.max(-1,...S.quiz.filter(q=>q.m===m&&q.u===u).map(q=>q.sc));
+const qRes=s=>s>=16?['good','Pass']:s>=12?['warn','Partial']:['bad','Re-sit'];
+function vTraining(){const users=S.users.filter(u=>!['OPS','HQ','PENDING'].includes(u.role)&&(seesAll()||u.id===me().id||(canManage()&&sees(u.store))));
+ return `<div class="grid kpis">${MODULES.map(m=>{const b=bestQ(m.id,me().id);const r=b>=0?qRes(b):null;return `<div class="kpi"><div class="l">${_('{n} questions · {m} min',{n:m.qs.length,m:m.mins})}</div><div style="font-weight:700;font-size:16px;margin:4px 0 6px">${esc(L(m.title,m.titleAr))}</div><div class="l" style="margin-bottom:10px">${_('Pass 16–20 · Partial 12–15 · Re-sit under 12')}</div>
+ <div class="row">${r?`<span class="pill ${r[0]}">${_(r[1])} · ${b}/20</span>`:`<span class="pill">${_('Not started')}</span>`}<span class="sp"></span><a class="btn sm p" href="#quiz/${m.id}">${_(b>=0?'Retake':'Take assessment')}</a></div></div>`}).join('')}</div>
+ ${(canManage()||isHQ())&&users.length>1?`<div class="card"><h2>${_('Team assessment results')}</h2><div class="tbl"><table><tr><th>${_('Team member')}</th>${MODULES.map(m=>`<th>${esc(L(m.title,m.titleAr))}</th>`).join('')}</tr>${users.map(u=>`<tr><td>${esc(ulabel(u))}</td>${MODULES.map(m=>{const b=bestQ(m.id,u.id);if(b<0)return `<td><span class="pill">—</span></td>`;const r=qRes(b);return `<td><span class="pill ${r[0]}">${_(r[1])} · ${b}/20</span></td>`}).join('')}</tr>`).join('')}</table></div></div>`:''}`}
+let lastQuiz=null;
+function vQuiz(id){const m=MODULES.find(x=>x.id===id);if(!m)return `<div class="empty">${_('Not found')}</div>`;const res=lastQuiz&&lastQuiz.m===id?lastQuiz:null;
+ return `<div class="card"><h2>${esc(L(m.title,m.titleAr))}</h2><p class="muted">${_('Pass 16–20 · Partial 12–15 · Re-sit under 12')}</p>${res?`<div class="notice ${qRes(res.sc)[0]==='bad'?'bad':''}"><b>${_('Your score: {s}/{t}',{s:res.sc,t:m.qs.length})} · ${_(qRes(res.sc)[1])}</b></div>`:''}
+ <form data-form="quiz" data-id="${m.id}">${m.qs.map((q,qi)=>{const wrong=res&&res.wrong.includes(qi);return `<div class="q" style="${wrong?'background:var(--bad-bg);margin:0 -18px;padding:10px 18px':''}"><b>${qi+1}. ${esc(L(q[0],q[1]))}</b>${q[2].map((o,oi)=>`<label><input type="radio" name="q${qi}" value="${oi}" required ${res&&res.ans[qi]===oi?'checked':''}> ${'ABCD'[oi]}. ${esc(L(o,q[3][oi]))}${res&&oi===q[4]?' ✓':''}</label>`).join('')}${res&&wrong?`<div class="why"><b>${_('Why')}:</b> ${esc(q[5])}</div>`:''}</div>`}).join('')}
+ <div class="row" style="margin-top:12px"><button class="btn p">${_('Submit answers')}</button><a class="btn" href="#training">${_('Back')}</a></div></form></div>`}
+
+function vNews(){const list=myAnn().sort((a,b)=>b.date.localeCompare(a.date));
+ return `${canManage()?`<div class="card"><h2>${_('Post an announcement')}</h2><form data-form="ann" class="form"><label class="full">${_('Title')}<input name="title" required></label><label>${_('Audience')}<select name="b">${storeOpts(true)}</select></label><label class="full">${_('Message')}<textarea name="body" rows="3" required></textarea></label><div><button class="btn p">${_('Post')}</button></div></form></div>`:''}
+ ${list.map(a=>{const aud=audience(a),acked=a.ack.includes(me().id),mine=a.author===me().id;return `<div class="card"><div class="row"><h2 style="margin:0" class="sp">${esc(_(a.title))}</h2><span class="pill">${bname(a.b)}</span></div><p class="muted" style="font-size:12px;margin:4px 0 8px">${esc(uname(a.author))} · ${nice(a.date)}</p><p>${esc(_(a.body))}</p>
+ <div class="row">${mine?'':acked?`<span class="pill good">${_('✓ You acknowledged this')}</span>`:`<button class="btn sm p" data-act="read" data-id="${a.id}">${_("I've read this")}</button>`}<span class="sp"></span>${canManage()?`<span class="muted" style="font-size:12px">${_('Read by {a} of {b}',{a:a.ack.filter(x=>aud.some(u=>u.id===x)).length,b:aud.length})}</span>`:''}</div></div>`}).join('')||`<div class="empty">${_('No announcements')}</div>`}`}
+
+function vReports(){const bs=myStores();const days=[...Array(14)].map((_x,i)=>dayOffset(14-i));
+ const fl={};S.subs.forEach(s=>{if(!s.nf||!sees(s.b)||daysBetween(s.d,today())>=14)return;const f=form(s.f);if(!f)return;f.items.forEach((i,k)=>{if(fails(i,s.a[k])){const key=s.f+'|'+k;fl[key]=(fl[key]||0)+1}})});
+ const top=Object.entries(fl).sort((a,b)=>b[1]-a[1]).slice(0,10);const col=n=>n>=4?'good':n===3?'warn':n>0?'bad':'line';
+ return `<div class="card"><h2>${_('Daily record completion, last 14 days')}</h2>${bs.length>1?filterBar():''}<div class="tbl scroll"><table class="hm"><tr><th style="text-align:start">${_('Store')}</th>${days.map(d=>`<th>${+d.slice(8)}</th>`).join('')}<th>${_('Completion 7d')}</th></tr>
+ ${bs.map(b=>`${trStore(b)}<td style="white-space:nowrap;padding-inline-end:10px"><span class="muted">${b.rank} </span>${blink(b.id)}</td>${days.map(d=>{const n=dayDone(b.id,d);return `<td><span class="c" title="${nice(d)}: ${n}/4" style="background:var(--${col(n)})"></span></td>`}).join('')}<td style="text-align:center"><span class="pill ${comp7(b.id)>=95?'good':comp7(b.id)>=85?'warn':'bad'}">${comp7(b.id)}%</span></td></tr>`).join('')}</table></div>
+ <div class="legend"><span><i style="background:var(--good)"></i>${_('All 4 daily records')}</span><span><i style="background:var(--warn)"></i>${_('3 of 4')}</span><span><i style="background:var(--bad)"></i>${_('2 or fewer')}</span><span><i style="background:var(--line)"></i>${_('None')}</span></div></div>
+ <div class="grid two"><div class="card"><h2>${_('Most-failed items (14 days)')}</h2>${top.length?`<table>${top.map(([k,n])=>{const[fid,ix]=k.split('|');const f=form(fid),i=f.items[+ix];return `<tr><td>${i.ccp?'<span class="tag ccp">CCP</span> ':''}${esc(iq(i))}<div class="muted" style="font-size:12px">${esc(fname(f))}</div></td><td style="text-align:end"><span class="pill bad">${n}×</span></td></tr>`}).join('')}</table>`:`<div class="empty">${_('No failures 🎉')}</div>`}</div>
+ <div class="card"><h2>${_('Average score by form (14 days)')}</h2><table>${allForms().map(f=>{const a=avg(S.subs.filter(s=>s.f===f.id&&sees(s.b)&&daysBetween(s.d,today())<14).map(s=>s.sc));return `<tr><td>${esc(fname(f))}</td><td style="text-align:end">${scorePill(a)}</td></tr>`}).join('')}</table><p><button class="btn sm" data-act="csv">${_('Export submissions (CSV)')}</button></p></div></div>`}
+
+const brow=()=>`<div class="brow"><input placeholder="${_('Section')}" data-k="sec"><input placeholder="${_('Question')}" data-k="q"><input placeholder="${_('Question (Arabic)')}" data-k="qa" dir="rtl"><input placeholder="${_('Standard')}" data-k="std"><input placeholder="${_('Reading to record')}" data-k="rd"><input type="number" min="1" value="1" title="${_('Points')}" data-k="max"><label class="pc"><input type="checkbox" data-k="ccp">CCP</label><label class="pc"><input type="checkbox" data-k="photo">📷</label><label class="pc"><input type="checkbox" data-k="oven">🔥</label><button type="button" class="btn sm danger" data-act="brm">✕</button></div>`;
+function vBuilder(){return `<div class="card"><h2>${_('Create a form')}</h2><form data-form="tpl"><div class="form" style="margin-bottom:12px"><label>${_('Form name')}<input name="name" required></label><label>${_('Form name (Arabic)')}<input name="nameAr" dir="rtl"></label><label>${_('Type')}<select name="kind"><option value="checklist">${_('Checklist')}</option><option value="audit">${_('Audit')}</option></select></label><label>${_('Frequency')}<select name="freq">${['daily','weekly','event','visit'].map(x=>`<option value="${x}">${_(x)}</option>`).join('')}</select></label><label>${_('Owner')}<input name="owner"></label></div>
+ <div class="muted" style="font-size:12px;margin-bottom:6px">${_('Items')}: ${_('Section')} · ${_('Question')} · ${_('Question (Arabic)')} · ${_('Standard')} · ${_('Reading to record')} · ${_('Points')} · CCP · 📷 · 🔥</div><div id="brows">${brow()}${brow()}</div>
+ <div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-act="badd">${_('+ Add item')}</button><span class="sp"></span><button class="btn p">${_('Save form')}</button></div></form></div>
+ <div class="card"><h2>${_('Built-in forms')}</h2><table>${FORMS.map(f=>`<tr><td class="muted">${f.code}</td><td>${esc(fname(f))}</td><td>${_(f.kind==='audit'?'Audit':'Checklist')}</td><td>${esc(L(f.often,f.oftenAr))}</td><td>${f.items.length} · ${f.items.filter(i=>i.ccp).length} CCP</td></tr>`).join('')}</table></div>
+ ${S.custom.length?`<div class="card"><h2>${_('Custom forms')}</h2><table>${S.custom.map(f=>`<tr><td>${esc(fname(f))}</td><td>${_(f.kind==='audit'?'Audit':'Checklist')}</td><td>${f.items.length}</td><td style="text-align:end"><button class="btn sm danger" data-act="tdel" data-id="${f.id}">${_('Delete')}</button></td></tr>`).join('')}</table></div>`:''}`}
+
+const ovenOpts=v=>[['has','Has speed oven'],['proposed','Oven proposed'],['none','No oven']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${_(l)}</option>`).join('');
+function vUsers(){const ls=S.stores.filter(b=>b.live);
+ return `<div class="card"><h2>${_('Users')} <span class="pill">${S.users.length}</span></h2><p class="muted">${_('Create logins in Supabase (Authentication → Users → Add user, tick Auto Confirm). New logins appear here as Pending until you give them a role and store.')}</p>
+ <div class="tbl"><table><tr><th>${_('Name')}</th><th>${_('Role')}</th><th>${_('Store')}</th><th>${_('Area Manager stores')}</th></tr>${S.users.slice().sort((a,b)=>(a.role==='PENDING'?0:1)-(b.role==='PENDING'?0:1)).map(u=>`<tr><td><input value="${esc(u.name||'')}" data-change="uname" data-id="${u.id}"></td>
+ <td><select data-change="urole" data-id="${u.id}" ${u.id===me().id?'disabled':''}>${['PENDING','SL','ASM','SM','AM','HQ','OPS'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${_(ROLE_T[r])}</option>`).join('')}</select></td>
+ <td>${['SL','ASM','SM','PENDING'].includes(u.role)?`<select data-change="ustore" data-id="${u.id}"><option value="">—</option>${S.stores.map(b=>`<option value="${b.id}" ${u.store===b.id?'selected':''}>${b.live?'● ':''}${bname(b.id)}</option>`).join('')}</select>`:''}</td>
+ <td>${u.role==='AM'?`<select multiple size="5" data-change="ustores" data-id="${u.id}">${ls.map(b=>`<option value="${b.id}" ${(u.stores||[]).includes(b.id)?'selected':''}>${bname(b.id)}</option>`).join('')}</select>`:''}</td></tr>`).join('')}</table></div></div>`}
+function connCard(){if(REMOTE)return `<div class="card"><h2>Supabase</h2><p class="muted">${_('Connected to Supabase')}: ${esc(CFG.url)}</p>${SUPABASE_URL?'':`<button class="btn sm danger" data-act="disconnect">${_('Disconnect')}</button>`}</div>`;
+ return `<div class="card"><h2>${_('Connect to Supabase')}</h2><p class="muted">${_('You are on demo data. Paste your Supabase project URL and anon key (Project Settings → API) to switch this browser to the real database.')}</p><form data-form="connect" class="form"><label>${_('Project URL')}<input name="url" required placeholder="https://xxxx.supabase.co"></label><label>${_('Anon key')}<input name="key" required></label><div><button class="btn p">${_('Connect')}</button></div></form></div>`}
+function vSettings(){const b=S.brand;return `${connCard()}<div class="card"><h2>${_('About this prototype')}</h2><p class="muted">The 62 stores and speed-oven status come from the store list. The eight forms, roles and Module 1–2 assessments come from the Leader Standard Work folder. Only stores marked Live (the pilot) appear on dashboards and in forms.${REMOTE?'':' On demo data, submission history, actions, issues and the six users are made up, “Signed in as” switches roles, and data is saved in this browser only.'}</p></div>
+ ${isOps()?`<div class="card"><h2>${_('Branding')}</h2><form data-form="brand" class="form"><label>${_('Brand name')}<input name="name" value="${esc(b.name)}" required></label><label>${_('Brand colour')}<span class="row"><input type="color" name="color" value="${esc(b.color)}"><button type="button" class="btn sm" data-act="brandDefault">${_('Default')}</button></span></label>
+ <label>${_('Logo')}<span class="row">${b.logo?`<img src="${b.logo}" style="width:40px;height:40px;object-fit:contain;border-radius:8px;border:1px solid var(--line)"><button type="button" class="btn sm danger" data-act="logoRm">${_('Remove logo')}</button>`:''}<label class="cam"><input type="file" accept="image/*" data-logo hidden>⬆ ${_('Upload logo')}</label></span></label><div class="full"><button class="btn p">${_('Save branding')}</button></div></form></div>
+ <div class="card"><h2>${_('Stores')} <span class="pill">${_('{n} stores',{n:S.stores.length})}</span></h2>${filterBar()}<div class="tbl scroll"><table><tr><th>#</th><th>${_('Store')}</th><th>${_('Area')}</th><th>${_('Speed-oven status')}</th><th>${_('Live')}</th></tr>${S.stores.map(x=>`${trStore(x)}<td class="muted">${x.rank??''}</td><td>${blink(x.id)}</td><td><input value="${esc(x.area||'')}" data-change="area" data-id="${x.id}" style="width:130px"></td><td><select data-change="oven" data-id="${x.id}">${ovenOpts(x.oven)}</select></td><td><input type="checkbox" data-change="live" data-id="${x.id}" ${x.live?'checked':''}></td></tr>`).join('')}</table></div>
+ <form data-form="branch" class="row" style="margin-top:10px"><input name="name" required placeholder="${_('New branch name')}" style="flex:1"><select name="oven">${ovenOpts('none')}</select><button class="btn">${_('Add branch')}</button></form></div>`:''}
+ <div class="card"><h2>${_('Data')}</h2><div class="row"><button class="btn" data-act="export">${_('Export JSON backup')}</button>${REMOTE?'':`<button class="btn danger" data-act="reset">${_('Reset demo data')}</button>`}</div></div>`}
+
+/* ---------- Router ---------- */
+const TITLES={dashboard:'Dashboard',checklists:'Checklists',audits:'Audits',escalations:'Escalations',actions:'Actions',issues:'Issues',training:'Training',news:'Announcements',reports:'Reports',builder:'Form Builder',settings:'Settings',fill:'Fill in form',sub:'Submission',quiz:'Assessment',store:'Store',users:'Users'};
+function render(){const [r,a,b]=(location.hash.slice(1)||'dashboard').split('/');
+ if(REMOTE&&role()==='PENDING'){applyBrand();renderNav('');document.getElementById('nav').innerHTML='';document.getElementById('title').textContent=_('Pending approval');document.getElementById('view').innerHTML=`<div class="card"><p>${_('Your account is waiting for Ops Excellence to assign your role and store.')}</p></div>`;return}
+ const views={dashboard:vDashboard,checklists:()=>vForms('checklist'),audits:()=>canView()?vForms('audit'):'',escalations:()=>canView()?vEscalations():'',actions:vActions,issues:vIssues,training:vTraining,news:vNews,reports:()=>canManage()||isHQ()?vReports():'',builder:()=>isOps()?vBuilder():'',settings:vSettings,fill:()=>vFill(a,b),sub:()=>vSub(a),quiz:()=>vQuiz(a),store:()=>vStore(a),users:()=>REMOTE&&isOps()?vUsers():''};
+ const route=views[r]?r:'dashboard';applyBrand();
+ document.getElementById('title').textContent=_(TITLES[route]);
+ document.getElementById('view').innerHTML=views[route]()||`<div class="empty">${_("You don't have access to this page.")}</div>`;hydratePhotos();
+ const fx=route==='fill'?form(a):route==='sub'?form((S.subs.find(x=>x.id===a)||{}).f):null;
+ renderNav(fx?(fx.who==='am'?'audits':'checklists'):route==='quiz'?'training':route==='store'?'dashboard':route)}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2800)}
+const FULL=()=>_('Storage is full. Export a backup and reset, or use fewer photos.');
+function commit(msg){const ok=save();render();toast(ok?msg||'':FULL());return ok}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function compress(file,max=900,type='image/jpeg'){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL(type,.6))};img.onerror=()=>{URL.revokeObjectURL(img.src);rej()};img.src=URL.createObjectURL(file)})}
+
+/* ---------- Actions ---------- */
+const forms={
+ submit(fm,fd){const f=form(fm.dataset.f),b=st(fm.dataset.b);let a='',left=0;const rd={},ph={};
+  f.items.forEach((i,k)=>{if(!applies(i,b)){a+='a';return}const c=fd.get('a'+k);if(!c){left++;a+='a'}else a+=c;const r=(fd.get('r'+k)||'').trim();if(r)rd[k]=r;if(pend[k])ph[k]=pend[k]});
+  if(left)return toast(_('Answer every item ({n} left)',{n:left}));
+  const miss=f.items.map((i,k)=>applies(i,b)&&(i.photo&&a[k]!=='a'||fails(i,a[k]))&&!pend[k]?k+1:null).filter(Boolean);
+  if(miss.length)return toast(_('Photo needed for: {i}',{i:'#'+miss.slice(0,8).join(', #')+(miss.length>8?'…':'')}));
+  const fi=failInfo(f,a);
+  if(fi.nf&&!(fd.get('act')||'').trim())return toast(_('Describe the action taken'));
+  if(f.id==='f2'&&!(fd.get('out')||'').trim())return toast(_('Name the outgoing Shift Leader'));
+  if(!fd.has('att'))return toast(_('Tick the sign-off statement'));
+  const inf=fd.getAll('inf');if(fi.cf&&!inf.includes('AM'))inf.push('AM');
+  const s={id:uid(),f:f.id,b:b.id,u:me().id,d:today(),ts:Date.now(),a,rd,ph,sc:scoreOf(f,a),nf:fi.nf,cf:fi.cf,esc:fi.nf?{act:fd.get('act').trim(),inf,re:fd.get('re')||''}:null,notes:(fd.get('notes')||'').trim(),out:(fd.get('out')||'').trim(),att:true,ack:false};
+  const nT=S.tasks.length;S.subs.push(s);
+  if(fi.nf&&fd.has('autotask'))f.items.forEach((i,k)=>{if(fails(i,a[k]))S.tasks.push({id:uid(),f:f.id,i:k,sub:s.id,b:b.id,due:dayOffset(i.ccp?0:-1),priority:i.ccp||f.kind==='audit'?'high':'medium',ccp:i.ccp,status:'open',by:me().id,created:today(),comments:[]})});
+  const msg=_('Submitted: {s}%',{s:s.sc})+(S.tasks.length>nT?_(' · {n} corrective action(s) created',{n:S.tasks.length-nT}):'')+(fi.cf?_(' · escalated to the Area Manager'):'');
+  if(REMOTE){const btn=fm.querySelector('button.btn.p');btn.disabled=true;toast(_('Saving…'));
+   (async()=>{for(const k in s.ph)s.ph[k]=await upload(`${s.b}/${s.id}/${k}.jpg`,s.ph[k]);rerr(await sb.from('submissions').insert(subRow(s)));const nt=S.tasks.slice(nT);if(nt.length)rerr(await sb.from('actions').insert(nt.map(actRow)))})()
+   .then(()=>{pend={};IDX=null;location.hash='sub/'+s.id;toast(msg)}).catch(e=>{S.subs.pop();S.tasks.length=nT;IDX=null;btn.disabled=false;toast(_('Save failed: {m}',{m:e.message}))});return}
+  if(!save()){S.subs.pop();S.tasks.length=nT;return toast(FULL())}
+  pend={};location.hash='sub/'+s.id;toast(msg)},
+ task(fm,fd){const t={id:uid(),title:fd.get('title'),desc:fd.get('desc'),b:fd.get('b'),due:fd.get('due'),priority:fd.get('priority'),status:'open',by:me().id,created:today(),comments:[]};S.tasks.push(t);rw(sb&&sb.from('actions').insert(actRow(t)));commit(_('Action assigned'))},
+ issue(fm,fd){const i={id:uid(),title:fd.get('title'),desc:fd.get('desc'),b:fd.get('b'),category:fd.get('category'),priority:fd.get('priority'),status:'open',by:me().id,created:today(),photo:pend.issue||null};
+  if(REMOTE){toast(_('Saving…'));(async()=>{if(i.photo)i.photo=await upload(`${i.b}/issues/${i.id}.jpg`,i.photo);rerr(await sb.from('issues').insert({id:i.id,store_id:i.b,category:i.category,title:i.title,description:i.desc,priority:i.priority,photo:i.photo}))})().then(()=>{S.issues.push(i);pend={};render();toast(_('Issue reported'))}).catch(e=>toast(_('Save failed: {m}',{m:e.message})));return}
+  S.issues.push(i);if(commit(_('Issue reported')))pend={};else S.issues.pop()},
+ ann(fm,fd){const a={id:uid(),title:fd.get('title'),body:fd.get('body'),b:fd.get('b'),author:me().id,date:today(),ack:[]};S.ann.push(a);rw(sb&&sb.from('announcements').insert({id:a.id,store_id:a.b,title:a.title,body:a.body}));commit(_('Announcement posted'))},
+ quiz(fm,fd){const m=MODULES.find(x=>x.id===fm.dataset.id);const ans=m.qs.map((q,i)=>+fd.get('q'+i));const wrong=m.qs.map((q,i)=>ans[i]===q[4]?null:i).filter(x=>x!==null);const sc=m.qs.length-wrong.length;
+  S.quiz.push({m:m.id,u:me().id,sc,d:today(),wrong});rw(sb&&sb.from('quiz_attempts').insert({module:m.id,score:sc,wrong}));lastQuiz={m:m.id,sc,wrong,ans};commit(_('Your score: {s}/{t}',{s:sc,t:m.qs.length})+' · '+_(qRes(sc)[1]));window.scrollTo(0,0)},
+ tpl(fm,fd){const secs=[];const items=[...document.querySelectorAll('#brows .brow')].map(r=>{const g=k=>r.querySelector(`[data-k="${k}"]`);const q=g('q').value.trim();if(!q)return null;const sn=g('sec').value.trim()||'General';let si=secs.findIndex(x=>x[0]===sn);if(si<0){secs.push([sn,sn]);si=secs.length-1}
+   return{s:si,q,qa:g('qa').value.trim(),std:g('std').value.trim(),stda:'',photo:g('photo').checked,ccp:g('ccp').checked,oven:g('oven').checked,inv:false,na:false,rd:g('rd').value.trim(),max:Math.max(1,+g('max').value||1)}}).filter(Boolean);
+  if(!items.length)return toast(_('Add at least one item'));const kind=fd.get('kind');
+  const cf={id:'c'+uid(),code:'',kind,who:kind==='audit'?'am':'store',freq:fd.get('freq'),name:fd.get('name'),nameAr:fd.get('nameAr'),owner:fd.get('owner')||'—',often:_(fd.get('freq')),win:'—',ver:'—',att:'I confirm every item was physically verified — not estimated or assumed.',attAr:'بأكد إن كل بند اتشاف فعلياً — مش تقدير ولا افتراض.',secs,items};
+  S.custom.push(cf);rw(sb&&sb.from('custom_forms').insert({id:cf.id,def:cf}));commit(_('Form saved'))},
+ branch(fm,fd){const b={id:'s'+uid(),rank:S.stores.length+1,name:fd.get('name').trim(),oven:fd.get('oven'),area:'',live:false};S.stores.push(b);rw(sb&&sb.from('stores').insert(b));commit(_('Branch added'))},
+ brand(fm,fd){S.brand.name=fd.get('name').trim()||'Cilantro';S.brand.color=fd.get('color');if(pend.logo)S.brand.logo=pend.logo;pend={};rw(sb&&sb.from('settings').upsert({key:'brand',value:S.brand}));commit(_('Branding saved'))},
+ login(fm,fd){const btn=fm.querySelector('button');btn.disabled=true;sb.auth.signInWithPassword({email:fd.get('email').trim(),password:fd.get('password')}).then(async({data,error})=>{if(error)return showLogin(error.message);try{await loadRemote(data.user.id);location.hash='dashboard';render()}catch(e){showLogin(_('Could not load data: {m}',{m:e.message}))}})},
+ connect(fm,fd){try{localStorage.setItem('cilantro-supa',JSON.stringify({url:fd.get('url').trim().replace(/\/+$/,''),key:fd.get('key').trim()}))}catch(e){}location.hash='';location.reload()}
+};
+const acts={
+ tfilter(d){taskFilter=d.f;render()},
+ tstatus(d){S.tasks.find(t=>t.id===d.id).status=d.s;rw(sb&&sb.from('actions').update({status:d.s}).eq('id',d.id));commit(_('Action updated'))},
+ tcomment(d){const t=prompt(_('Add a comment'));if(t&&t.trim()){const k=S.tasks.find(x=>x.id===d.id);(k.comments=k.comments||[]).push({by:me().id,text:t.trim()});rw(sb&&sb.from('actions').update({comments:k.comments}).eq('id',d.id));commit(_('Comment added'))}},
+ ack(d){S.subs.find(s=>s.id===d.id).ack=true;rw(sb&&sb.from('submissions').update({ack:true,ack_by:me().id,ack_at:new Date().toISOString()}).eq('id',d.id));commit(_('Acknowledged'))},
+ read(d){S.ann.find(a=>a.id===d.id).ack.push(me().id);rw(sb&&sb.from('announcement_reads').insert({announcement_id:d.id}));commit(_('Acknowledged'))},
+ logout(){sb.auth.signOut().finally(()=>{location.hash='';location.reload()})},
+ disconnect(){try{localStorage.removeItem('cilantro-supa')}catch(e){}const go=()=>{location.hash='';location.reload()};sb?sb.auth.signOut().finally(go):go()},
+ badd(){document.getElementById('brows').insertAdjacentHTML('beforeend',brow())},
+ brm(d,el){el.closest('.brow').remove()},
+ tdel(d){if(confirm(_('Delete this form? Its submissions will be removed too.'))){S.custom=S.custom.filter(f=>f.id!==d.id);S.subs=S.subs.filter(s=>s.f!==d.id);S.tasks=S.tasks.filter(t=>t.f!==d.id);rw(sb&&sb.from('custom_forms').delete().eq('id',d.id));commit(_('Form deleted'))}},
+ export(){download('cilantro-ops-backup.json',JSON.stringify(S,null,2),'application/json')},
+ csv(){const rows=[['date','store','form','by','score','failed','ccp_failed']].concat(S.subs.filter(s=>sees(s.b)).map(s=>[s.d,_((st(s.b)||{}).name||''),fname(form(s.f)),uname(s.u),s.sc,s.nf,s.cf]));download('cilantro-submissions.csv','﻿'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv')},
+ reset(){if(confirm(_('Reset all data to the demo set?'))){const u=S.me,l=S.lang,b=S.brand;S=seed();S.me=u;S.lang=l;S.brand=b;commit(_('Demo data restored'))}},
+ lang(){S.lang=ar()?'en':'ar';commit()},
+ zoom(d,el){if(!el.src||el.hidden)return;const o=document.createElement('div');o.className='lb';o.innerHTML=`<img src="${el.src}" alt="">`;o.onclick=()=>o.remove();document.body.appendChild(o)},
+ logoRm(){S.brand.logo=null;rw(sb&&sb.from('settings').upsert({key:'brand',value:S.brand}));commit(_('Branding saved'))},
+ brandDefault(){document.querySelector('input[name=color]').value='#2f7d4a'}
+};
+document.addEventListener('submit',e=>{const f=e.target;if(!forms[f.dataset.form])return;e.preventDefault();forms[f.dataset.form](f,new FormData(f))});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&acts[el.dataset.act])acts[el.dataset.act](el.dataset,el)});
+document.addEventListener('input',e=>{if(e.target.matches('[data-filter]'))applyFilter(e.target.closest('.card'))});
+document.addEventListener('change',e=>{const el=e.target;
+ if(el.matches('[data-ovenf]'))applyFilter(el.closest('.card'));
+ if(el.type==='radio'&&el.closest('form[data-form=submit]'))refreshFill(el.closest('form'));
+ if(el.dataset.change==='user'){S.me=el.value;taskFilter='open';commit(_('Now viewing as {u}',{u:uname(el.value)}))}
+ if(el.dataset.change==='istatus'){S.issues.find(i=>i.id===el.dataset.id).status=el.value;rw(sb&&sb.from('issues').update({status:el.value}).eq('id',el.dataset.id));commit(_('Issue updated'))}
+ const sUpd=(patch)=>{Object.assign(st(el.dataset.id),patch);rw(sb&&sb.from('stores').update(patch).eq('id',el.dataset.id));toast(save()?_('Store updated'):FULL())};
+ if(el.dataset.change==='oven')sUpd({oven:el.value});
+ if(el.dataset.change==='area')sUpd({area:el.value.trim()});
+ if(el.dataset.change==='live')sUpd({live:el.checked});
+ const uUpd=(patch,map)=>{const u=S.users.find(x=>x.id===el.dataset.id);Object.assign(u,map);rw(sb&&sb.from('profiles').update(patch).eq('id',el.dataset.id)).then(ok=>{if(ok)toast(_('User updated'))});if(map.role)render()};
+ if(el.dataset.change==='uname')uUpd({name:el.value.trim()},{name:el.value.trim()});
+ if(el.dataset.change==='urole')uUpd({role:el.value},{role:el.value});
+ if(el.dataset.change==='ustore')uUpd({store_id:el.value||null},{store:el.value||null});
+ if(el.dataset.change==='ustores'){const v=[...el.selectedOptions].map(o=>o.value);uUpd({store_ids:v},{stores:v})}
+ if(el.dataset.photo!=null&&el.files[0]){compress(el.files[0]).then(d=>{pend[el.dataset.photo]=d;const th=el.closest('.ph').querySelector('img');th.src=d;th.hidden=false}).catch(()=>toast(_("Couldn't read that image")))}
+ if(el.dataset.logo!=null&&el.files[0]){compress(el.files[0],256,'image/png').then(d=>{pend.logo=d;el.closest('.cam').insertAdjacentHTML('beforebegin',`<img src="${d}" style="width:40px;height:40px;object-fit:contain;border-radius:8px;border:1px solid var(--line)">`)}).catch(()=>toast(_("Couldn't read that image")))}
+});
+window.addEventListener('hashchange',()=>{if(!S||(REMOTE&&!S.me))return;lastQuiz=null;render();window.scrollTo(0,0)});
+boot();
+</script>
+</body>
+</html>
